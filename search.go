@@ -170,10 +170,14 @@ type groupView struct {
 	Rows     []rowView
 }
 
+// rowView is a row with how many hosts have it, and where their names
+// are handed out as text. CSV is there for a row whose hosts each have
+// values of their own: without those it would say what the text says.
 type rowView struct {
-	Hosts int
-	URL   string
-	Cells []cellView
+	Hosts   int
+	TextURL string
+	CSV     []string
+	Cells   []cellView
 }
 
 // cellView is a cell with the class that sets it apart, if any.
@@ -236,9 +240,16 @@ func hostLinks(hosts []hostSummary) []hostLink {
 func (a asked) viewGroup(g searchGroup) groupView {
 	v := groupView{Kind: g.Kind, Producer: g.Producer, Count: counted(len(g.Rows), "row"), Columns: g.Columns}
 	for _, r := range g.Rows {
-		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, URL: foundPageURL(r.Found, ""), Cells: a.viewCells(r, g.Columns)})
+		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, TextURL: foundURL(r.Found, "txt"), CSV: csvURL(r), Cells: a.viewCells(r, g.Columns)})
 	}
 	return v
+}
+
+func csvURL(r searchRow) []string {
+	if len(r.PerHost) == 0 {
+		return nil
+	}
+	return []string{foundURL(r.Found, "csv")}
 }
 
 func (a asked) viewCells(r searchRow, columns []string) []cellView {
@@ -249,9 +260,6 @@ func (a asked) viewCells(r searchRow, columns []string) []cellView {
 	return cells
 }
 
-// viewCell is a row's value in a column. The row's URL in the inventory
-// is carried whole by its link, not taken apart: what names a row is the
-// inventory's to change.
 func (a asked) viewCell(r searchRow, column string) cellView {
 	if slices.Contains(r.PerHost, column) {
 		return cellView{Classes: []string{classPerHost}, Value: valueView{Texts: []string{"each host its own"}}}

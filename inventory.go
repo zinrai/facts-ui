@@ -70,23 +70,17 @@ type searchRow struct {
 	Found    string   `json:"found"`
 }
 
-// found is a search row with its hosts.
+// found is the hosts of a search row. Of what the inventory answers, only
+// what a file of the hosts holds: the row itself is on the search page.
 type found struct {
-	Producer string      `json:"producer"`
-	Kind     string      `json:"kind"`
-	Object   node        `json:"object"`
-	PerHost  []string    `json:"per_host"`
-	Q        string      `json:"q"`
-	Match    string      `json:"match"`
-	Hosts    []foundHost `json:"hosts"`
+	PerHost []string    `json:"per_host"`
+	Hosts   []foundHost `json:"hosts"`
 }
 
 type foundHost struct {
-	MachineID   string            `json:"machine_id"`
-	Host        string            `json:"host"`
-	GeneratedAt time.Time         `json:"generated_at"`
-	ReceivedAt  time.Time         `json:"received_at"`
-	Own         map[string]string `json:"own"`
+	MachineID string            `json:"machine_id"`
+	Host      string            `json:"host"`
+	Own       map[string]string `json:"own"`
 }
 
 var errNotFound = errors.New("not found")

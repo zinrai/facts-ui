@@ -21,7 +21,7 @@ func newHandler(inv inventory) http.Handler {
 		hostPage(w, r, inv)
 	})
 	mux.HandleFunc("GET /found", func(w http.ResponseWriter, r *http.Request) {
-		foundPage(w, r, inv)
+		foundHosts(w, r, inv)
 	})
 	return mux
 }

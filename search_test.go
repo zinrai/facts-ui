@@ -12,7 +12,7 @@ import (
 // search, with characters a query string must escape.
 const foundOpenssl = `/api/found?object={"name":"openssl"}&q=openssl`
 
-func TestSearchPageMarksTheValueFoundAndLinksTheRowToItsHosts(t *testing.T) {
+func TestSearchPageMarksTheValueFoundAndLinksTheRowToTheNamesOfItsHosts(t *testing.T) {
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=openssl&match=is": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
 			"object":{"version":"3.0.1","name":"openssl"},"per_host":[],"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
@@ -24,8 +24,11 @@ func TestSearchPageMarksTheValueFoundAndLinksTheRowToItsHosts(t *testing.T) {
 	if !strings.Contains(page, `<td class="hit">openssl</td>`) || strings.Contains(page, `<td class="hit">3.0.1</td>`) {
 		t.Errorf("page marks other than the cell that holds openssl:\n%s", page)
 	}
-	if link := "/found?row=" + url.QueryEscape(foundOpenssl); !strings.Contains(page, strings.ReplaceAll(link, "&", "&amp;")) {
-		t.Errorf("page does not link the row to %s:\n%s", link, page)
+	if link := `href="/found?format=txt&row=` + url.QueryEscape(foundOpenssl) + `"`; !strings.Contains(page, strings.ReplaceAll(link, "&", "&amp;")) {
+		t.Errorf("page does not link the row to the names of its hosts with %s:\n%s", link, page)
+	}
+	if strings.Contains(page, "format=csv") {
+		t.Errorf("page offers a CSV of a row whose hosts have no values of their own:\n%s", page)
 	}
 }
 
