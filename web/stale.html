@@ -2,40 +2,36 @@
 <main>
   <header class="page">
     <h1>Stale records</h1>
-    {{- if not .Stale}}
-    <p class="muted">No host has a record generated over a week ago.</p>
-    {{- else}}
-    <p class="muted">Hosts with a record generated over a week ago: {{.Stale}}.</p>
-    {{- end}}
+    <p class="muted">{{.Summary}}</p>
   </header>
-  {{- if .Stale}}
+  {{- range .Legend}}
   <p class="legend muted">Generated or received over <span class="old-week">a week</span> <span class="old-month">30 days</span> ago.</p>
   {{- end}}
 
-  {{- if .Silent}}
+  {{- range .Silent}}
   <section class="group">
-    <h2>Hosts that send no more <span class="muted">&middot; {{len .Silent}}</span></h2>
+    <h2>Hosts that send no more <span class="muted">&middot; {{.Count}}</span></h2>
     <p class="muted">Nothing has arrived from these for over a week: the host, or what sends its records, has stopped.</p>
     <div class="scroll"><table class="rows">
       <thead><tr><th>Host</th><th>Last received</th><th class="num">Records</th><th>Machine ID</th></tr></thead>
       <tbody>
-      {{- range .Silent}}
-        <tr><td><a href="/hosts/{{.MachineID}}">{{.Host}}</a></td>{{template "aged" .LastReceivedAt}}<td class="num">{{.Records}}</td><td><code>{{.MachineID}}</code></td></tr>
+      {{- range .Hosts}}
+        <tr><td><a href="{{.URL}}">{{.Host}}</a></td>{{template "aged" .Received}}<td class="num">{{.Records}}</td><td><code>{{.MachineID}}</code></td></tr>
       {{- end}}
       </tbody>
     </table></div>
   </section>
   {{- end}}
 
-  {{- if .Old}}
+  {{- range .Old}}
   <section class="group">
-    <h2>Old records of hosts that still send <span class="muted">&middot; {{len .Old}}</span></h2>
+    <h2>Old records of hosts that still send <span class="muted">&middot; {{.Count}}</span></h2>
     <p class="muted">The host sends, but its oldest record was generated over a week ago: the producer runs no more when received is recent, the record is sent no more when it is not. The host's page has its other records.</p>
     <div class="scroll"><table class="rows">
       <thead><tr><th>Host</th><th>Kind</th><th>Producer</th><th>Generated</th><th>Received</th><th>Machine ID</th></tr></thead>
       <tbody>
-      {{- range .Old}}
-        <tr><td><a href="/hosts/{{.MachineID}}">{{.Host}}</a></td><td>{{.OldestRecord.Kind}}</td><td>{{.OldestRecord.Producer}}</td>{{template "aged" .OldestRecord.GeneratedAt}}{{template "aged" .OldestRecord.ReceivedAt}}<td><code>{{.MachineID}}</code></td></tr>
+      {{- range .Hosts}}
+        <tr><td><a href="{{.URL}}">{{.Host}}</a></td><td>{{.Kind}}</td><td>{{.Producer}}</td>{{template "aged" .Generated}}{{template "aged" .Received}}<td><code>{{.MachineID}}</code></td></tr>
       {{- end}}
       </tbody>
     </table></div>

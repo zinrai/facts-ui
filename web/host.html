@@ -2,19 +2,19 @@
 <main>
   <header class="page">
     <h1>{{.Host}}</h1>
-    <p class="muted"><code>{{.MachineID}}</code> &middot; <a href="/hosts/{{.MachineID}}?format=jsonl">records as JSON Lines</a></p>
+    <p class="muted"><code>{{.MachineID}}</code> &middot; <a href="{{.LinesURL}}">records as JSON Lines</a></p>
   </header>
   <table class="rows toc">
     <thead><tr><th>Kind</th><th>Producer</th><th>Generated</th><th>Received</th></tr></thead>
     <tbody>
     {{- range .Records}}
-      <tr><td><a href="#{{.Producer}}.{{.Kind}}">{{.Kind}}</a></td><td>{{.Producer}} {{.ProducerVersion}}</td><td>{{template "when" .GeneratedAt}}</td><td>{{template "when" .ReceivedAt}}</td></tr>
+      <tr><td><a href="#{{.Anchor}}">{{.Kind}}</a></td><td>{{.Producer}} {{.Version}}</td><td>{{template "when" .Generated}}</td><td>{{template "when" .Received}}</td></tr>
     {{- end}}
     </tbody>
   </table>
   {{- range .Records}}
-  <section class="record" id="{{.Producer}}.{{.Kind}}">
-    <h2>{{.Kind}} <span class="muted">from {{.Producer}} &middot; kind version {{.KindVersion}}</span></h2>
+  <section class="record" id="{{.Anchor}}">
+    <h2>{{.Kind}} <span class="muted">from {{.Producer}} &middot; {{.Schema}}</span></h2>
     {{template "value" .Data}}
   </section>
   {{- end}}

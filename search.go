@@ -3,20 +3,66 @@ package main
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 )
 
-type searchPage struct {
-	Title     string
-	Nav       string
-	Q         string
-	Match     string
-	Searched  bool
-	Hosts     []hostSummary
-	Groups    []searchGroup
-	Truncated bool
-	Refused   string
+// asked is what was typed into the search: a value, and how the values of
+// the hosts are to match it.
+type asked struct {
+	Q     string
+	Match string
+}
+
+// matches are the matches the inventory takes, each as the pages word it
+// in a sentence, as in "a value containing ssl", and on the form.
+var matches = []struct{ match, phrase, option string }{
+	{"is", "equal to", "is"},
+	{"prefix", "starting with", "starts with"},
+	{"contains", "containing", "contains"},
+}
+
+// matchPhrase is "" for a match the inventory does not take.
+func matchPhrase(match string) string {
+	for _, m := range matches {
+		if m.match == match {
+			return m.phrase
+		}
+	}
+	return ""
+}
+
+func (a asked) url() string {
+	return "/?" + url.Values{"q": {a.Q}, "match": {a.Match}}.Encode()
+}
+
+// marked tells whether a value is what was searched for, so that the page
+// can show why a row matched.
+func (a asked) marked(n node) bool {
+	if n.kind == arrayNode {
+		return a.anyMarked(n.items)
+	}
+	if !n.isText {
+		return false
+	}
+	switch a.Match {
+	case "prefix":
+		return strings.HasPrefix(n.scalar, a.Q)
+	case "contains":
+		return strings.Contains(n.scalar, a.Q)
+	default:
+		return n.scalar == a.Q
+	}
+}
+
+func (a asked) anyMarked(items []node) bool {
+	for _, item := range items {
+		if a.marked(item) {
+			return true
+		}
+	}
+	return false
 }
 
 // searchGroup is the rows of one producer and kind, shown as one table
@@ -29,98 +75,9 @@ type searchGroup struct {
 	Rows     []searchRow
 }
 
-// Marked tells whether a cell holds the value searched for, so that the
-// page can show why a row matched.
-func (p searchPage) Marked(n node) bool {
-	if n.IsArray() {
-		return p.anyMarked(n.items)
-	}
-	if !n.isText {
-		return false
-	}
-	switch p.Match {
-	case "prefix":
-		return strings.HasPrefix(n.scalar, p.Q)
-	case "contains":
-		return strings.Contains(n.scalar, p.Q)
-	default:
-		return n.scalar == p.Q
-	}
-}
-
-// matchPhrases are the matches the inventory takes, each as the pages
-// word it.
-var matchPhrases = map[string]string{"is": "equal to", "prefix": "starting with", "contains": "containing"}
-
-// How words the match of the search, as in "a value containing ssl".
-func (p searchPage) How() string {
-	return matchPhrases[p.Match]
-}
-
-func (p searchPage) anyMarked(items []node) bool {
-	for _, item := range items {
-		if p.Marked(item) {
-			return true
-		}
-	}
-	return false
-}
-
-func (r searchRow) IsPerHost(column string) bool {
-	return slices.Contains(r.PerHost, column)
-}
-
-// FoundURL is the page of the row's hosts. The row's URL in the inventory
-// is carried whole, not taken apart: what names a row is the inventory's
-// to change.
-func (r searchRow) FoundURL() string {
-	return foundPageURL(r.Found, "")
-}
-
-func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
-	p := searchPage{
-		Title: "Search",
-		Nav:   "search",
-		Q:     strings.TrimSpace(r.URL.Query().Get("q")),
-		Match: r.URL.Query().Get("match"),
-	}
-	if p.Match == "" {
-		p.Match = "is"
-	}
-	if p.How() == "" {
-		http.Error(w, "match is is, prefix or contains", http.StatusBadRequest)
-		return
-	}
-	if p.Q == "" {
-		render(w, "search.html", p)
-		return
-	}
-	res, err := inv.search(r.Context(), p.Q, p.Match)
-	var refused refusedError
-	if errors.As(err, &refused) {
-		p.Refused = string(refused)
-		render(w, "search.html", p)
-		return
-	}
-	if err != nil {
-		inventoryError(w, "searching", err)
-		return
-	}
-	p.Hosts, err = inv.hostsNamed(r.Context(), p.Q, p.Match)
-	if err != nil {
-		inventoryError(w, "searching hosts", err)
-		return
-	}
-	p.Searched = true
-	p.Title = p.Q
-	p.Truncated = res.Truncated
-	p.Groups = p.groupRows(res.Rows)
-	render(w, "search.html", p)
-}
-
 // groupRows splits rows, which come ordered by producer and kind, into one
 // group per producer and kind.
-func (p searchPage) groupRows(rows []searchRow) []searchGroup {
+func (a asked) groupRows(rows []searchRow) []searchGroup {
 	var groups []searchGroup
 	for _, r := range rows {
 		last := len(groups) - 1
@@ -131,7 +88,7 @@ func (p searchPage) groupRows(rows []searchRow) []searchGroup {
 		groups[last].Rows = append(groups[last].Rows, r)
 	}
 	for i := range groups {
-		groups[i].Columns = p.columns(groups[i].Rows)
+		groups[i].Columns = a.columns(groups[i].Rows)
 	}
 	return groups
 }
@@ -140,7 +97,7 @@ func (p searchPage) groupRows(rows []searchRow) []searchGroup {
 // last, and the columns that hold the value searched for first: on a
 // narrow screen the rest of a wide table is out of sight, and the row would
 // not show why it matched.
-func (p searchPage) columns(rows []searchRow) []string {
+func (a asked) columns(rows []searchRow) []string {
 	var objects []node
 	var perHost []string
 	for _, r := range rows {
@@ -149,7 +106,7 @@ func (p searchPage) columns(rows []searchRow) []string {
 	}
 	var hit, rest []string
 	for _, c := range columnsOf(objects) {
-		if p.columnHit(c, rows) {
+		if a.columnHit(c, rows) {
 			hit = append(hit, c)
 			continue
 		}
@@ -158,11 +115,185 @@ func (p searchPage) columns(rows []searchRow) []string {
 	return slices.Concat(hit, rest, perHost)
 }
 
-func (p searchPage) columnHit(column string, rows []searchRow) bool {
+func (a asked) columnHit(column string, rows []searchRow) bool {
 	for _, r := range rows {
-		if p.Marked(r.Object.Get(column)) {
+		if a.marked(r.Object.get(column)) {
 			return true
 		}
 	}
 	return false
+}
+
+// searchView is the search page as its template fills it in.
+type searchView struct {
+	frame
+	Q       string
+	Focus   shown
+	Matches []matchOption
+	Notes   []string
+	Nothing []nothingView
+	Named   []namedView
+	Groups  []groupView
+	Hints   shown
+}
+
+type matchOption struct {
+	Match    string
+	Text     string
+	Selected shown
+}
+
+// nothingView tells that no host was found. Wider is the search for what
+// contains the value, when that was not the one made.
+type nothingView struct {
+	How   string
+	Q     string
+	Wider []string
+}
+
+// namedView is the hosts found by their name.
+type namedView struct {
+	Count int
+	Hosts []hostLink
+}
+
+type hostLink struct {
+	URL  string
+	Host string
+}
+
+type groupView struct {
+	Kind     string
+	Producer string
+	Count    string
+	Columns  []string
+	Rows     []rowView
+}
+
+type rowView struct {
+	Hosts int
+	URL   string
+	Cells []cellView
+}
+
+// cellView is a cell with the class that sets it apart, if any.
+type cellView struct {
+	Classes []string
+	Value   valueView
+}
+
+// Classes of a cell: the one that holds the value searched for, and the
+// one that stands for a value every host has its own of.
+const (
+	classHit     = "hit"
+	classPerHost = "muted"
+)
+
+// newSearchView is the page before anything was searched for, or when the
+// search was not made, with the form filled in as it was sent.
+func newSearchView(a asked) searchView {
+	v := searchView{frame: newFrame("Search", searchURL), Q: a.Q}
+	for _, m := range matches {
+		v.Matches = append(v.Matches, matchOption{Match: m.match, Text: m.option, Selected: shownIf(m.match == a.Match)})
+	}
+	return v
+}
+
+// found fills in what the inventory found.
+func (v searchView) found(a asked, res searchResult, named []hostSummary) searchView {
+	v.Title = a.Q
+	if res.Truncated {
+		v.Notes = append(v.Notes, "Only the first 500 rows are shown. Narrow the search.")
+	}
+	if len(res.Rows) == 0 && len(named) == 0 {
+		v.Nothing = []nothingView{a.nothing()}
+	}
+	if len(named) > 0 {
+		v.Named = []namedView{{Count: len(named), Hosts: hostLinks(named)}}
+	}
+	for _, g := range a.groupRows(res.Rows) {
+		v.Groups = append(v.Groups, a.viewGroup(g))
+	}
+	return v
+}
+
+func (a asked) nothing() nothingView {
+	n := nothingView{How: matchPhrase(a.Match), Q: a.Q}
+	if a.Match != "contains" {
+		n.Wider = []string{asked{Q: a.Q, Match: "contains"}.url()}
+	}
+	return n
+}
+
+func hostLinks(hosts []hostSummary) []hostLink {
+	var links []hostLink
+	for _, h := range hosts {
+		links = append(links, hostLink{URL: hostURL(h.MachineID), Host: h.Host})
+	}
+	return links
+}
+
+func (a asked) viewGroup(g searchGroup) groupView {
+	v := groupView{Kind: g.Kind, Producer: g.Producer, Count: counted(len(g.Rows), "row"), Columns: g.Columns}
+	for _, r := range g.Rows {
+		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, URL: foundPageURL(r.Found, ""), Cells: a.viewCells(r, g.Columns)})
+	}
+	return v
+}
+
+func (a asked) viewCells(r searchRow, columns []string) []cellView {
+	var cells []cellView
+	for _, c := range columns {
+		cells = append(cells, a.viewCell(r, c))
+	}
+	return cells
+}
+
+// viewCell is a row's value in a column. The row's URL in the inventory
+// is carried whole by its link, not taken apart: what names a row is the
+// inventory's to change.
+func (a asked) viewCell(r searchRow, column string) cellView {
+	if slices.Contains(r.PerHost, column) {
+		return cellView{Classes: []string{classPerHost}, Value: valueView{Texts: []string{"each host its own"}}}
+	}
+	value := r.Object.get(column)
+	if a.marked(value) {
+		return cellView{Classes: []string{classHit}, Value: viewValue(value)}
+	}
+	return cellView{Value: viewValue(value)}
+}
+
+func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
+	a := asked{Q: strings.TrimSpace(r.URL.Query().Get("q")), Match: r.URL.Query().Get("match")}
+	if a.Match == "" {
+		a.Match = "is"
+	}
+	if matchPhrase(a.Match) == "" {
+		http.Error(w, "match is is, prefix or contains", http.StatusBadRequest)
+		return
+	}
+	v := newSearchView(a)
+	if a.Q == "" {
+		v.Focus, v.Hints = once, once
+		render(w, "search.html", v)
+		return
+	}
+	res, err := inv.search(r.Context(), a.Q, a.Match)
+	var refused refusedError
+	if errors.As(err, &refused) {
+		v.Focus, v.Hints = once, once
+		v.Notes = []string{"Not searched: " + string(refused) + "."}
+		render(w, "search.html", v)
+		return
+	}
+	if err != nil {
+		inventoryError(w, "searching", err)
+		return
+	}
+	named, err := inv.hostsNamed(r.Context(), a.Q, a.Match)
+	if err != nil {
+		inventoryError(w, "searching hosts", err)
+		return
+	}
+	render(w, "search.html", v.found(a, res, named))
 }

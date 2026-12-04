@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,8 +40,8 @@ func TestSilentHostsAreListedByWhenTheyLastSent(t *testing.T) {
 }
 
 func TestATimeIsColouredByHowLongAgoItIs(t *testing.T) {
-	for hours, want := range map[int]string{1: classRecent, 6 * 24: classRecent, 8 * 24: classWeek, 31 * 24: classMonth} {
-		if got := ageClass(hoursAgo(hours)); got != want {
+	for hours, want := range map[int][]string{1: nil, 6 * 24: nil, 8 * 24: {classWeek}, 31 * 24: {classMonth}} {
+		if got := ageClasses(hoursAgo(hours)); !slices.Equal(got, want) {
 			t.Errorf("a time %d hours ago is coloured %q, want %q", hours, got, want)
 		}
 	}

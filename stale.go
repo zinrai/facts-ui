@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -13,11 +14,10 @@ import (
 // not flags or a choice on the page: the page then shows the same to
 // everyone who is given its URL.
 const (
-	staleAfter  = 7 * 24 * time.Hour
-	staleMonth  = 30 * 24 * time.Hour
-	classWeek   = "old-week"
-	classMonth  = "old-month"
-	classRecent = ""
+	staleAfter = 7 * 24 * time.Hour
+	staleMonth = 30 * 24 * time.Hour
+	classWeek  = "old-week"
+	classMonth = "old-month"
 )
 
 // stalePage is the hosts with a stale record. Those that send no more are
@@ -26,21 +26,15 @@ const (
 // of all the hosts to set them against: the inventory would have to send
 // every host for it.
 type stalePage struct {
-	Title  string
-	Nav    string
 	Silent []hostSummary
 	Old    []hostSummary
-}
-
-func (p stalePage) Stale() int {
-	return len(p.Silent) + len(p.Old)
 }
 
 // newStalePage sets apart, of the hosts with a record generated before a
 // time, those that sent nothing since from those that still send. The
 // inventory picked the hosts and put the oldest record first.
 func newStalePage(hosts []hostSummary, before time.Time) stalePage {
-	p := stalePage{Title: "Stale records", Nav: "stale"}
+	var p stalePage
 	for _, h := range hosts {
 		if h.LastReceivedAt.Before(before) {
 			p.Silent = append(p.Silent, h)
@@ -56,17 +50,91 @@ func newStalePage(hosts []hostSummary, before time.Time) stalePage {
 	return p
 }
 
-// ageClass is the class that colours a time by how long ago it is.
-func ageClass(t time.Time) string {
+// ageClasses is the class that colours a time by how long ago it is, or
+// none for a time that is not long ago.
+func ageClasses(t time.Time) []string {
 	d := time.Since(t)
 	switch {
 	case d >= staleMonth:
-		return classMonth
+		return []string{classMonth}
 	case d >= staleAfter:
-		return classWeek
+		return []string{classWeek}
 	default:
-		return classRecent
+		return nil
 	}
+}
+
+// staleView is the stale page as its template fills it in. Each list of
+// hosts is there only when it has hosts, and the legend when either has.
+type staleView struct {
+	frame
+	Summary string
+	Legend  shown
+	Silent  []silentView
+	Old     []oldView
+}
+
+type silentView struct {
+	Count int
+	Hosts []silentHost
+}
+
+type silentHost struct {
+	hostLink
+	MachineID string
+	Records   int
+	Received  timeView
+}
+
+type oldView struct {
+	Count int
+	Hosts []oldHost
+}
+
+type oldHost struct {
+	hostLink
+	MachineID string
+	Kind      string
+	Producer  string
+	Generated timeView
+	Received  timeView
+}
+
+func (p stalePage) view() staleView {
+	v := staleView{frame: newFrame("Stale records", staleURL), Summary: "No host has a record generated over a week ago."}
+	stale := len(p.Silent) + len(p.Old)
+	if stale == 0 {
+		return v
+	}
+	v.Summary = fmt.Sprintf("Hosts with a record generated over a week ago: %d.", stale)
+	v.Legend = once
+	if len(p.Silent) > 0 {
+		v.Silent = []silentView{{Count: len(p.Silent), Hosts: silentHosts(p.Silent)}}
+	}
+	if len(p.Old) > 0 {
+		v.Old = []oldView{{Count: len(p.Old), Hosts: oldHosts(p.Old)}}
+	}
+	return v
+}
+
+func silentHosts(hosts []hostSummary) []silentHost {
+	var views []silentHost
+	for _, h := range hosts {
+		views = append(views, silentHost{hostLink: hostLink{URL: hostURL(h.MachineID), Host: h.Host},
+			MachineID: h.MachineID, Records: h.Records, Received: viewTime(h.LastReceivedAt)})
+	}
+	return views
+}
+
+func oldHosts(hosts []hostSummary) []oldHost {
+	var views []oldHost
+	for _, h := range hosts {
+		o := h.OldestRecord
+		views = append(views, oldHost{hostLink: hostLink{URL: hostURL(h.MachineID), Host: h.Host},
+			MachineID: h.MachineID, Kind: o.Kind, Producer: o.Producer,
+			Generated: viewTime(o.GeneratedAt), Received: viewTime(o.ReceivedAt)})
+	}
+	return views
 }
 
 func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
@@ -76,5 +144,5 @@ func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 		inventoryError(w, "listing hosts", err)
 		return
 	}
-	render(w, "stale.html", newStalePage(hosts, before))
+	render(w, "stale.html", newStalePage(hosts, before).view())
 }

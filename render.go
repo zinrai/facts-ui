@@ -13,11 +13,64 @@ import (
 //go:embed web
 var web embed.FS
 
-var pages = template.Must(template.New("").Funcs(template.FuncMap{
-	"since": since,
-	"age":   ageClass,
-	"iso":   func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
-}).ParseFS(web, "web/*.html"))
+// pages only range over what they are given and fill it in. What to
+// show, and how to word it, is decided before: a template cannot be
+// tested, and a decision in it is one more place to look for a decision.
+var pages = template.Must(template.ParseFS(web, "web/*.html"))
+
+// frame is what is around every page: its title and the links to the
+// pages, the one that is shown marked.
+type frame struct {
+	Title string
+	Links []navLink
+}
+
+type navLink struct {
+	URL     string
+	Text    string
+	Current shown
+}
+
+const (
+	searchURL = "/"
+	staleURL  = "/stale"
+	noLink    = ""
+)
+
+// newFrame marks the link to current, one of the URLs above, as the page
+// that is shown.
+func newFrame(title, current string) frame {
+	f := frame{Title: title, Links: []navLink{{URL: searchURL, Text: "Search"}, {URL: staleURL, Text: "Stale records"}}}
+	for i := range f.Links {
+		f.Links[i].Current = shownIf(f.Links[i].URL == current)
+	}
+	return f
+}
+
+// shown is a part of a page, or an attribute of a tag, that is there or
+// not: a template ranges over it, once or not at all.
+type shown []struct{}
+
+var once = shown{{}}
+
+func shownIf(is bool) shown {
+	if is {
+		return once
+	}
+	return nil
+}
+
+// timeView is a time as "3 hours ago", with the exact time to show on
+// hover and, when it is long ago, the class that colours it.
+type timeView struct {
+	ISO     string
+	Ago     string
+	Classes []string
+}
+
+func viewTime(t time.Time) timeView {
+	return timeView{ISO: t.UTC().Format(time.RFC3339), Ago: since(t), Classes: ageClasses(t)}
+}
 
 // inventoryError answers 502: the page is fine, and what it reads from is
 // not.
@@ -54,8 +107,13 @@ func since(t time.Time) string {
 }
 
 func ago(n int, unit string) string {
+	return counted(n, unit) + " ago"
+}
+
+// counted is a number of things, as "1 row" or "3 rows".
+func counted(n int, thing string) string {
 	if n == 1 {
-		return "1 " + unit + " ago"
+		return "1 " + thing
 	}
-	return fmt.Sprintf("%d %ss ago", n, unit)
+	return fmt.Sprintf("%d %ss", n, thing)
 }

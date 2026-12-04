@@ -99,38 +99,6 @@ func decodeArray(dec *json.Decoder) (node, error) {
 	return n, err
 }
 
-// The methods below are what the page templates see.
-
-func (n node) IsScalar() bool { return n.kind == scalarNode }
-func (n node) IsObject() bool { return n.kind == objectNode }
-func (n node) IsArray() bool  { return n.kind == arrayNode }
-func (n node) IsMissing() bool {
-	return n.kind == missingNode
-}
-func (n node) Text() string      { return n.scalar }
-func (n node) Members() []member { return n.members }
-func (n node) Items() []node     { return n.items }
-
-// IsTable tells whether the value is a list of objects, shown as a table
-// with one row per object.
-func (n node) IsTable() bool {
-	if n.kind != arrayNode || len(n.items) == 0 {
-		return false
-	}
-	for _, item := range n.items {
-		if item.kind != objectNode {
-			return false
-		}
-	}
-	return true
-}
-
-// Columns returns the keys of a list of objects in the order they first
-// appear: objects of one list may not all have the same keys.
-func (n node) Columns() []string {
-	return columnsOf(n.items)
-}
-
 func columnsOf(objects []node) []string {
 	var keys []string
 	for _, o := range objects {
@@ -158,7 +126,7 @@ func appendMissing(list, more []string) []string {
 	return list
 }
 
-func (n node) Get(key string) node {
+func (n node) get(key string) node {
 	for _, m := range n.members {
 		if m.Key == key {
 			return m.Value

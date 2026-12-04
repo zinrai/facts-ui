@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/csv"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -42,14 +43,66 @@ func foundPage(w http.ResponseWriter, r *http.Request, inv inventory) {
 	case "csv":
 		writeHostsCSV(w, f.Hosts, f.PerHost)
 	default:
-		render(w, "found.html", map[string]any{
-			"Title": f.Kind + " from " + f.Producer, "Nav": "search",
-			"Producer": f.Producer, "Kind": f.Kind, "Object": f.Object, "PerHost": f.PerHost,
-			"Q": f.Q, "Match": f.Match, "How": matchPhrases[f.Match],
-			"Hosts": f.Hosts, "Names": hostNames(f.Hosts),
-			"TextURL": foundPageURL(row, "txt"), "CSVURL": foundPageURL(row, "csv"),
-		})
+		render(w, "found.html", f.view(row))
 	}
+}
+
+// foundView is the page of a search row's hosts as its template fills it
+// in. Own tells which properties every host has its own of, when there
+// are any; their values are with the hosts.
+type foundView struct {
+	frame
+	Kind      string
+	Producer  string
+	Heading   string
+	How       string
+	Q         string
+	SearchURL string
+	Object    valueView
+	Own       []ownView
+	Columns   []string
+	Hosts     []foundHostView
+	Names     string
+	TextURL   string
+	CSVURL    string
+}
+
+type ownView struct {
+	Keys []string
+}
+
+type foundHostView struct {
+	hostLink
+	MachineID string
+	Own       []string
+	Generated timeView
+	Received  timeView
+}
+
+func haveThis(hosts int) string {
+	if hosts == 1 {
+		return "1 host has this"
+	}
+	return fmt.Sprintf("%d hosts have this", hosts)
+}
+
+func (f found) view(row string) foundView {
+	v := foundView{
+		frame: newFrame(f.Kind+" from "+f.Producer, searchURL), Kind: f.Kind, Producer: f.Producer,
+		Heading: haveThis(len(f.Hosts)),
+		How:     matchPhrase(f.Match), Q: f.Q, SearchURL: asked{Q: f.Q, Match: f.Match}.url(),
+		Object: viewValue(f.Object), Columns: f.PerHost,
+		Names: hostNames(f.Hosts), TextURL: foundPageURL(row, "txt"), CSVURL: foundPageURL(row, "csv"),
+	}
+	if len(f.PerHost) > 0 {
+		v.Own = []ownView{{Keys: f.PerHost}}
+	}
+	for _, h := range f.Hosts {
+		v.Hosts = append(v.Hosts, foundHostView{hostLink: hostLink{URL: hostURL(h.MachineID), Host: h.Host},
+			MachineID: h.MachineID, Own: h.ownValues(f.PerHost),
+			Generated: viewTime(h.GeneratedAt), Received: viewTime(h.ReceivedAt)})
+	}
+	return v
 }
 
 // hostNames lists one host name a line, as ansible --limit @FILE reads it.
