@@ -2,12 +2,10 @@
 <main>
   <header class="page">
     <h1>Stale records</h1>
-    {{- if not .All}}
-    <p class="muted">No host has sent records yet.</p>
-    {{- else if not .Stale}}
-    <p class="muted">None of the {{.All}} hosts has a record generated over a week ago.</p>
+    {{- if not .Stale}}
+    <p class="muted">No host has a record generated over a week ago.</p>
     {{- else}}
-    <p class="muted">{{.Stale}} of {{.All}} hosts have a record generated over a week ago.</p>
+    <p class="muted">Hosts with a record generated over a week ago: {{.Stale}}.</p>
     {{- end}}
   </header>
   {{- if .Stale}}

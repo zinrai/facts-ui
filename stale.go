@@ -20,14 +20,14 @@ const (
 	classRecent = ""
 )
 
-// stalePage is the hosts with a stale record, of all the hosts. Those that
-// send no more are apart from those that still send: for the first the
-// host or what sends its records is to be looked at, for the others one
-// producer.
+// stalePage is the hosts with a stale record. Those that send no more are
+// apart from those that still send: for the first the host or what sends
+// its records is to be looked at, for the others one producer. No count
+// of all the hosts to set them against: the inventory would have to send
+// every host for it.
 type stalePage struct {
 	Title  string
 	Nav    string
-	All    int
 	Silent []hostSummary
 	Old    []hostSummary
 }
@@ -36,16 +36,12 @@ func (p stalePage) Stale() int {
 	return len(p.Silent) + len(p.Old)
 }
 
-// newStalePage reads the hosts, the oldest record first, up to the first
-// whose records are all fresh: the inventory orders them, and the page
-// shows where the stale ones end.
-func newStalePage(hosts []hostSummary, now time.Time) stalePage {
-	p := stalePage{Title: "Stale records", Nav: "stale", All: len(hosts)}
-	before := now.Add(-staleAfter)
+// newStalePage sets apart, of the hosts with a record generated before a
+// time, those that sent nothing since from those that still send. The
+// inventory picked the hosts and put the oldest record first.
+func newStalePage(hosts []hostSummary, before time.Time) stalePage {
+	p := stalePage{Title: "Stale records", Nav: "stale"}
 	for _, h := range hosts {
-		if !h.OldestRecord.GeneratedAt.Before(before) {
-			break
-		}
 		if h.LastReceivedAt.Before(before) {
 			p.Silent = append(p.Silent, h)
 			continue
@@ -74,10 +70,11 @@ func ageClass(t time.Time) string {
 }
 
 func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
-	hosts, err := inv.hostsOldestFirst(r.Context())
+	before := time.Now().Add(-staleAfter)
+	hosts, err := inv.hostsBehind(r.Context(), before)
 	if err != nil {
 		inventoryError(w, "listing hosts", err)
 		return
 	}
-	render(w, "stale.html", newStalePage(hosts, time.Now()))
+	render(w, "stale.html", newStalePage(hosts, before))
 }

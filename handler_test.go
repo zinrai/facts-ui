@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 const hostA = "0123456789abcdef0123456789abcdef"
@@ -23,7 +24,7 @@ func mustHandler(t *testing.T, answers map[string]string) http.Handler {
 		byRequest[u.Path+"?"+u.Query().Encode()] = body
 	}
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, ok := byRequest[r.URL.Path+"?"+r.URL.Query().Encode()]
+		body, ok := byRequest[r.URL.Path+"?"+timeless(r.URL.Query()).Encode()]
 		if !ok {
 			http.NotFound(w, r)
 			return
@@ -36,6 +37,16 @@ func mustHandler(t *testing.T, answers map[string]string) http.Handler {
 	}))
 	t.Cleanup(fake.Close)
 	return newHandler(inventory{base: fake.URL, client: fake.Client()})
+}
+
+// timeless is a query with how long ago, in whole hours, for a time of the
+// moment it was asked at, which no test can name.
+func timeless(q url.Values) url.Values {
+	at, err := time.Parse(time.RFC3339, q.Get("oldest_before"))
+	if err == nil {
+		q.Set("oldest_before", time.Since(at).Truncate(time.Hour).String())
+	}
+	return q
 }
 
 func get(t *testing.T, h http.Handler, path string) string {

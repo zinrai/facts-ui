@@ -114,12 +114,14 @@ func (inv inventory) search(ctx context.Context, q, match string) (searchResult,
 	return res, err
 }
 
-// hostsOldestFirst is every host, those with the record generated longest
-// ago first. The inventory orders them, not the page: it has the index,
-// and whatever else asks gets the same order.
-func (inv inventory) hostsOldestFirst(ctx context.Context) ([]hostSummary, error) {
+// hostsBehind is the hosts with a record generated before a time, those
+// with the record generated longest ago first. The inventory picks and
+// orders them, not the page: it has the index, and the hosts that are
+// behind are few among those it would otherwise send.
+func (inv inventory) hostsBehind(ctx context.Context, before time.Time) ([]hostSummary, error) {
 	var hosts []hostSummary
-	err := inv.getJSON(ctx, "/api/hosts?order=oldest", &hosts)
+	q := url.Values{"oldest_before": {before.UTC().Format(time.RFC3339)}}
+	err := inv.getJSON(ctx, "/api/hosts?"+q.Encode(), &hosts)
 	return hosts, err
 }
 
