@@ -12,7 +12,7 @@ import (
 // search, with characters a query string must escape.
 const foundOpenssl = `/api/found?object={"name":"openssl"}&q=openssl`
 
-func TestSearchPageMarksTheValueFoundAndLinksTheRowToTheNamesOfItsHosts(t *testing.T) {
+func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *testing.T) {
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=openssl&match=is": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
 			"object":{"version":"3.0.1","name":"openssl"},"per_host":[],"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
@@ -24,11 +24,8 @@ func TestSearchPageMarksTheValueFoundAndLinksTheRowToTheNamesOfItsHosts(t *testi
 	if !strings.Contains(page, `<td class="hit">openssl</td>`) || strings.Contains(page, `<td class="hit">3.0.1</td>`) {
 		t.Errorf("page marks other than the cell that holds openssl:\n%s", page)
 	}
-	if link := `href="/found?format=txt&row=` + url.QueryEscape(foundOpenssl) + `"`; !strings.Contains(page, strings.ReplaceAll(link, "&", "&amp;")) {
-		t.Errorf("page does not link the row to the names of its hosts with %s:\n%s", link, page)
-	}
-	if strings.Contains(page, "format=csv") {
-		t.Errorf("page offers a CSV of a row whose hosts have no values of their own:\n%s", page)
+	if link := `<a href="/found?row=` + url.QueryEscape(foundOpenssl) + `">2</a>`; !strings.Contains(page, link) {
+		t.Errorf("page does not lead from the count of the row to its hosts with %s:\n%s", link, page)
 	}
 }
 
@@ -53,6 +50,16 @@ func TestSearchPageTellsWhatTheInventorySaidWhenItRefusedTheSearch(t *testing.T)
 
 	if !strings.Contains(page, "q is shorter than 3 characters") || !strings.Contains(page, `value="ss"`) {
 		t.Errorf("page does not tell why ss was not searched for, or does not keep it typed:\n%s", page)
+	}
+}
+
+func TestSearchPageTellsThatTheInventoryIsBusyAndKeepsWhatWasTyped(t *testing.T) {
+	h := mustHandler(t, map[string]string{"/api/search?q=ssl&match=contains": "busy"})
+
+	page := get(t, h, "/?q=ssl&match=contains")
+
+	if !strings.Contains(page, "Try again shortly") || !strings.Contains(page, `value="ssl"`) || !strings.Contains(page, `<option value="contains" selected>`) {
+		t.Errorf("page does not tell that the inventory is busy, or does not keep ssl and contains:\n%s", page)
 	}
 }
 

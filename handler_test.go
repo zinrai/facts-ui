@@ -9,7 +9,10 @@ import (
 	"time"
 )
 
-const hostA = "0123456789abcdef0123456789abcdef"
+const (
+	hostA = "0123456789abcdef0123456789abcdef"
+	hostB = "fedcba9876543210fedcba9876543210"
+)
 
 // mustHandler serves the pages over a fake inventory that answers each
 // path and query with the body given for it.
@@ -31,6 +34,10 @@ func mustHandler(t *testing.T, answers map[string]string) http.Handler {
 		}
 		if said, refused := strings.CutPrefix(body, "refused: "); refused {
 			http.Error(w, said, http.StatusBadRequest)
+			return
+		}
+		if body == "busy" {
+			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
 		w.Write([]byte(body))

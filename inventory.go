@@ -71,19 +71,23 @@ type searchRow struct {
 }
 
 // found is the hosts of a search row. Of what the inventory answers, only
-// what a file of the hosts holds: the row itself is on the search page.
+// what names a host: the row itself is on the search page, and what a
+// host has of its own on the host's.
 type found struct {
-	PerHost []string    `json:"per_host"`
-	Hosts   []foundHost `json:"hosts"`
+	Hosts []foundHost `json:"hosts"`
 }
 
 type foundHost struct {
-	MachineID string            `json:"machine_id"`
-	Host      string            `json:"host"`
-	Own       map[string]string `json:"own"`
+	MachineID string `json:"machine_id"`
+	Host      string `json:"host"`
 }
 
 var errNotFound = errors.New("not found")
+
+// errBusy is the inventory serving as many requests that read much as it
+// serves at once. Nothing is wrong with the request, and it may be made
+// again.
+var errBusy = errors.New("the inventory is busy")
 
 // refusedError is what the inventory said when it refused a request. It is
 // for the person who asked: what may be asked is the inventory's to say,
@@ -191,6 +195,9 @@ func (inv inventory) get(ctx context.Context, path string) (io.ReadCloser, error
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, errNotFound
+	}
+	if resp.StatusCode == http.StatusServiceUnavailable {
+		return nil, errBusy
 	}
 	if resp.StatusCode == http.StatusBadRequest {
 		said, _ := io.ReadAll(io.LimitReader(resp.Body, 512))

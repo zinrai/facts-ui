@@ -50,16 +50,19 @@ kernel package) or containing it (`ssl` finds `openssl` and `libssl3`).
 
 The result is a table per producer and kind. Each row is an object the
 hosts sent, such as one package at one version, with how many hosts have
-it. The cell that matched is marked and comes first. A row has the names
-of its hosts as text, for `ansible --limit @FILE`. When each host has
-values of its own on the row, as a server's serial, it has them as CSV
-too. There is no page of a row's hosts: a row may have every host there
-is.
+it. The cell that matched is marked and comes first. The count leads to
+the hosts: a count of 1 to the page of that host, a larger one to a CSV
+of them, `host,machine_id` whatever was searched for. What each host has
+of its own, as a server's serial, is on the host's page. There is no page
+of a row's hosts: a row may have every host there is.
+
+The inventory serves only so many searches by a part of a value, and
+lists of hosts, at once. When it is busy with them the page says so, and
+searching again shortly is all there is to do.
 
 - `/?q=VALUE[&match=prefix|contains]`: the search.
-- `/found?row=URL&format=txt|csv`: the hosts of a search row for other
-  tools, as the search links to it: their names a line each, or as CSV
-  their name, `machine_id` and own values.
+- `/found?row=URL`: where the count of a search row leads, as the search
+  links to it: the page of the one host, or the CSV of several.
 - `/stale`: the hosts with a record generated over a week ago, the oldest
   first: those that send no more, and those that still send but have a
   producer whose record is old. Times are coloured over a week and over

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -170,14 +171,13 @@ type groupView struct {
 	Rows     []rowView
 }
 
-// rowView is a row with how many hosts have it, and where their names
-// are handed out as text. CSV is there for a row whose hosts each have
-// values of their own: without those it would say what the text says.
+// rowView is a row with how many hosts have it. The count leads to them,
+// by the same link on every row: what it leads to depends on how many
+// they are, which the count shows, and on nothing else.
 type rowView struct {
-	Hosts   int
-	TextURL string
-	CSV     []string
-	Cells   []cellView
+	Hosts int
+	URL   string
+	Cells []cellView
 }
 
 // cellView is a cell with the class that sets it apart, if any.
@@ -240,16 +240,9 @@ func hostLinks(hosts []hostSummary) []hostLink {
 func (a asked) viewGroup(g searchGroup) groupView {
 	v := groupView{Kind: g.Kind, Producer: g.Producer, Count: counted(len(g.Rows), "row"), Columns: g.Columns}
 	for _, r := range g.Rows {
-		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, TextURL: foundURL(r.Found, "txt"), CSV: csvURL(r), Cells: a.viewCells(r, g.Columns)})
+		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, URL: foundURL(r.Found), Cells: a.viewCells(r, g.Columns)})
 	}
 	return v
-}
-
-func csvURL(r searchRow) []string {
-	if len(r.PerHost) == 0 {
-		return nil
-	}
-	return []string{foundURL(r.Found, "csv")}
 }
 
 func (a asked) viewCells(r searchRow, columns []string) []cellView {
@@ -271,6 +264,16 @@ func (a asked) viewCell(r searchRow, column string) cellView {
 	return cellView{Value: viewValue(value)}
 }
 
+// searchAll searches the values of the hosts and their names.
+func (inv inventory) searchAll(ctx context.Context, a asked) (searchResult, []hostSummary, error) {
+	res, err := inv.search(ctx, a.Q, a.Match)
+	if err != nil {
+		return res, nil, err
+	}
+	named, err := inv.hostsNamed(ctx, a.Q, a.Match)
+	return res, named, err
+}
+
 func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 	a := asked{Q: strings.TrimSpace(r.URL.Query().Get("q")), Match: r.URL.Query().Get("match")}
 	if a.Match == "" {
@@ -286,7 +289,7 @@ func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 		render(w, "search.html", v)
 		return
 	}
-	res, err := inv.search(r.Context(), a.Q, a.Match)
+	res, named, err := inv.searchAll(r.Context(), a)
 	var refused refusedError
 	if errors.As(err, &refused) {
 		v.Focus, v.Hints = once, once
@@ -294,13 +297,15 @@ func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 		render(w, "search.html", v)
 		return
 	}
-	if err != nil {
-		inventoryError(w, "searching", err)
+	if errors.Is(err, errBusy) {
+		// The page, not an error alone: what was typed stays typed, and
+		// searching again is one press.
+		v.Notes = []string{"Not searched. " + busyNote}
+		render(w, "search.html", v)
 		return
 	}
-	named, err := inv.hostsNamed(r.Context(), a.Q, a.Match)
 	if err != nil {
-		inventoryError(w, "searching hosts", err)
+		inventoryError(w, "searching", err)
 		return
 	}
 	render(w, "search.html", v.found(a, res, named))

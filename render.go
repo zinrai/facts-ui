@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"log"
@@ -72,9 +73,19 @@ func viewTime(t time.Time) timeView {
 	return timeView{ISO: t.UTC().Format(time.RFC3339), Ago: since(t), Classes: ageClasses(t)}
 }
 
+// busyNote tells a person that pressing again later is all there is to
+// do.
+const busyNote = "The inventory is busy with as many searches and lists of this kind as it serves at once. Try again shortly."
+
 // inventoryError answers 502: the page is fine, and what it reads from is
-// not.
+// not. 503 when the inventory is only busy, which is no failure and is
+// not logged as one.
 func inventoryError(w http.ResponseWriter, doing string, err error) {
+	if errors.Is(err, errBusy) {
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, busyNote, http.StatusServiceUnavailable)
+		return
+	}
 	log.Printf("%s: %v", doing, err)
 	http.Error(w, doing+" failed: the inventory could not be read", http.StatusBadGateway)
 }

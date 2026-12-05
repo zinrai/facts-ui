@@ -4,7 +4,6 @@ import (
 	"encoding/csv"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 )
 
@@ -12,24 +11,22 @@ import (
 // followed: the pages must not fetch whatever path a visitor types.
 const foundRow = "/api/found?"
 
-// foundURL is where the hosts of a search row are handed out, in a
-// format. The row's URL in the inventory is carried whole, not taken
-// apart: what names a row is the inventory's to change.
-func foundURL(row, format string) string {
-	return "/found?" + url.Values{"row": {row}, "format": {format}}.Encode()
+// foundURL is where the count of a search row leads. The row's URL in the
+// inventory is carried whole, not taken apart: what names a row is the
+// inventory's to change.
+func foundURL(row string) string {
+	return "/found?" + url.Values{"row": {row}}.Encode()
 }
 
-// foundHosts hands the hosts of a search row to other tools, as host
-// names or CSV. No page of them: a row may have every host there is, and
-// what is done with them is done by a tool that takes a file.
+// foundHosts leads from a search row to its hosts: to the page of the
+// one host, or to a file of them when they are several. No page of
+// several: a row may have every host there is, and a page of them is
+// what a person presses and a server pays for. By the hosts the row has
+// now, not by the count the search showed: they may have changed since.
 func foundHosts(w http.ResponseWriter, r *http.Request, inv inventory) {
-	row, format := r.URL.Query().Get("row"), r.URL.Query().Get("format")
+	row := r.URL.Query().Get("row")
 	if !strings.HasPrefix(row, foundRow) {
 		http.Error(w, "row must be the found of a search row", http.StatusBadRequest)
-		return
-	}
-	if format != "txt" && format != "csv" {
-		http.Error(w, "format is txt or csv", http.StatusBadRequest)
 		return
 	}
 	f, err := inv.found(r.Context(), row)
@@ -37,44 +34,27 @@ func foundHosts(w http.ResponseWriter, r *http.Request, inv inventory) {
 		inventoryError(w, "reading hosts", err)
 		return
 	}
-	if format == "csv" {
-		writeHostsCSV(w, f.Hosts, f.PerHost)
-		return
+	switch len(f.Hosts) {
+	case 0:
+		http.Error(w, "no host has this any more; search again", http.StatusNotFound)
+	case 1:
+		http.Redirect(w, r, hostURL(f.Hosts[0].MachineID), http.StatusSeeOther)
+	default:
+		writeHostsCSV(w, f.Hosts)
 	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte(hostNames(f.Hosts)))
 }
 
-// hostNames lists one host name a line, as ansible --limit @FILE reads it.
-func hostNames(hosts []foundHost) string {
-	var b strings.Builder
-	for _, h := range hosts {
-		b.WriteString(h.Host)
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-// writeHostsCSV writes each host with its own values of the row's
-// per-host properties, as a server's serial: what a line of host names
-// cannot carry.
-func writeHostsCSV(w http.ResponseWriter, hosts []foundHost, perHost []string) {
+// writeHostsCSV writes the hosts by name with their machine_id, the same
+// two columns whatever the row: a name alone does not tell two hosts of
+// one name apart, as a reinstalled host leaves, and what each host has of
+// its own is on its page.
+func writeHostsCSV(w http.ResponseWriter, hosts []foundHost) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="hosts.csv"`)
 	cw := csv.NewWriter(w)
-	cw.Write(slices.Concat([]string{"host", "machine_id"}, perHost))
+	cw.Write([]string{"host", "machine_id"})
 	for _, h := range hosts {
-		cw.Write(append([]string{h.Host, h.MachineID}, h.ownValues(perHost)...))
+		cw.Write([]string{h.Host, h.MachineID})
 	}
 	cw.Flush()
-}
-
-// ownValues are the host's values of the row's per-host properties, in
-// their order.
-func (h foundHost) ownValues(perHost []string) []string {
-	var values []string
-	for _, k := range perHost {
-		values = append(values, h.Own[k])
-	}
-	return values
 }
