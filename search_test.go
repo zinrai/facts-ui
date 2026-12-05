@@ -10,12 +10,12 @@ import (
 
 // foundOpenssl is the URL the fake inventory gives the one row of its
 // search, with characters a query string must escape.
-const foundOpenssl = `/api/found?object={"name":"openssl"}&q=openssl`
+const foundOpenssl = `/api/found?object={"name":"openssl"}`
 
 func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *testing.T) {
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=openssl&match=is": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
-			"object":{"version":"3.0.1","name":"openssl"},"per_host":[],"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
+			"object":{"version":"3.0.1","name":"openssl"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
 		"/api/hosts?host=openssl&match=is": `[]`,
 	})
 
@@ -32,7 +32,7 @@ func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *tes
 func TestSearchPageMarksACellThatStartsWithTheValueWhenAskedForWhatStartsWithIt(t *testing.T) {
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=open&match=prefix": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
-			"object":{"name":"openssl","version":"3.0.1"},"per_host":[],"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
+			"object":{"name":"openssl","version":"3.0.1"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
 		"/api/hosts?host=open&match=prefix": `[]`,
 	})
 

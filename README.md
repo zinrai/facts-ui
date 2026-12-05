@@ -49,13 +49,18 @@ sent, equal to what is typed or starting with it (`linux-image-` finds
 every kernel package).
 
 The result is a table per producer and kind, and one of the host names
-that matched; all read alike. Each row is an object the hosts sent, such
-as one package at one version, or a name, with how many hosts have it.
-The cell that matched is marked and comes first. The count leads to the
-hosts: a count of 1 to the page of that host, a larger one to a CSV of
-them, `host,machine_id` whatever was searched for. What each host has
-of its own, as a server's serial, is on the host's page. There is no page
-of a row's hosts: a row may have every host there is.
+that matched; all read alike. Each row is an object the hosts sent,
+whole, such as one package at one version, or a name, with how many
+hosts sent the identical one. The cell that matched is marked and comes
+first. The count leads to the hosts: a count of 1 to the page of that
+host, a larger one to a CSV of them, `host,machine_id` whatever was
+searched for. There is no page of a row's hosts: a row may have every
+host there is.
+
+Nothing is counted by what a kind's data means. Servers of one model
+differ in their serial, so the search for a model finds them a row each,
+500 at most, and does not count them: that is for a tool that knows the
+kind.
 
 The inventory serves only so many searches by the start of a value, and
 lists of hosts, at once. When it is busy with them the page says so, and

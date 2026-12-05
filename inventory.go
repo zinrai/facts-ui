@@ -58,16 +58,15 @@ type searchResult struct {
 	Truncated bool        `json:"truncated"`
 }
 
-// searchRow is what the hosts that sent a value have in common. PerHost
-// names the properties every host has its own of, which Object is without.
-// Found is the URL of the row's hosts in the inventory.
+// searchRow is an object the hosts sent that has the value, with how
+// many sent the identical one. Found is the URL of the row's hosts in the
+// inventory.
 type searchRow struct {
-	Producer string   `json:"producer"`
-	Kind     string   `json:"kind"`
-	Object   node     `json:"object"`
-	PerHost  []string `json:"per_host"`
-	Hosts    int      `json:"hosts"`
-	Found    string   `json:"found"`
+	Producer string `json:"producer"`
+	Kind     string `json:"kind"`
+	Object   node   `json:"object"`
+	Hosts    int    `json:"hosts"`
+	Found    string `json:"found"`
 }
 
 // found is the hosts of a search row. Of what the inventory answers, only

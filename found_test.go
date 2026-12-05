@@ -18,7 +18,7 @@ func ask(h http.Handler, row string) *httptest.ResponseRecorder {
 
 func TestRowOfOneHostLeadsToThePageOfThatHost(t *testing.T) {
 	h := mustHandler(t, map[string]string{
-		foundOpenssl: `{"per_host":["serial"],"hosts":[{"machine_id":"` + hostA + `","host":"web-tokyo-001","own":{"serial":"CCC1128"}}]}`,
+		foundOpenssl: `{"hosts":[{"machine_id":"` + hostA + `","host":"web-tokyo-001"}]}`,
 	})
 
 	resp := ask(h, foundOpenssl)
@@ -30,7 +30,7 @@ func TestRowOfOneHostLeadsToThePageOfThatHost(t *testing.T) {
 
 func TestRowOfSeveralHostsIsACSVOfNameAndMachineIDWhateverTheRow(t *testing.T) {
 	h := mustHandler(t, map[string]string{
-		foundOpenssl: `{"per_host":["serial"],"hosts":[{"machine_id":"` + hostA + `","host":"web-tokyo-001","own":{"serial":"CCC1128"}},{"machine_id":"` + hostB + `","host":"web-tokyo-001"}]}`,
+		foundOpenssl: `{"hosts":[{"machine_id":"` + hostA + `","host":"web-tokyo-001"},{"machine_id":"` + hostB + `","host":"web-tokyo-001"}]}`,
 	})
 
 	resp := ask(h, foundOpenssl)
@@ -41,7 +41,7 @@ func TestRowOfSeveralHostsIsACSVOfNameAndMachineIDWhateverTheRow(t *testing.T) {
 }
 
 func TestRowNoHostHasAnyMoreIsNotFound(t *testing.T) {
-	h := mustHandler(t, map[string]string{foundOpenssl: `{"per_host":[],"hosts":[]}`})
+	h := mustHandler(t, map[string]string{foundOpenssl: `{"hosts":[]}`})
 
 	if resp := ask(h, foundOpenssl); resp.Code != http.StatusNotFound {
 		t.Errorf("row without hosts = %d %q, want 404", resp.Code, resp.Body.String())

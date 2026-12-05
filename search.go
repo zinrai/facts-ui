@@ -91,16 +91,13 @@ func (a asked) groupRows(rows []searchRow) []searchGroup {
 	return groups
 }
 
-// columns returns the keys of the rows' objects with the per-host ones
-// last, and the columns that hold the value searched for first: on a
-// narrow screen the rest of a wide table is out of sight, and the row would
-// not show why it matched.
+// columns returns the keys of the rows' objects, the columns that hold
+// the value searched for first: on a narrow screen the rest of a wide
+// table is out of sight, and the row would not show why it matched.
 func (a asked) columns(rows []searchRow) []string {
 	var objects []node
-	var perHost []string
 	for _, r := range rows {
 		objects = append(objects, r.Object)
-		perHost = appendMissing(perHost, r.PerHost)
 	}
 	var hit, rest []string
 	for _, c := range columnsOf(objects) {
@@ -110,7 +107,7 @@ func (a asked) columns(rows []searchRow) []string {
 		}
 		rest = append(rest, c)
 	}
-	return slices.Concat(hit, rest, perHost)
+	return slices.Concat(hit, rest)
 }
 
 func (a asked) columnHit(column string, rows []searchRow) bool {
@@ -175,12 +172,8 @@ type cellView struct {
 	Value   valueView
 }
 
-// Classes of a cell: the one that holds the value searched for, and the
-// one that stands for a value every host has its own of.
-const (
-	classHit     = "hit"
-	classPerHost = "muted"
-)
+// classHit is the class of a cell that holds the value searched for.
+const classHit = "hit"
 
 // newSearchView is the page before anything was searched for, or when the
 // search was not made, with the form filled in as it was sent.
@@ -253,9 +246,6 @@ func (a asked) viewCells(r searchRow, columns []string) []cellView {
 }
 
 func (a asked) viewCell(r searchRow, column string) cellView {
-	if slices.Contains(r.PerHost, column) {
-		return cellView{Classes: []string{classPerHost}, Value: valueView{Texts: []string{"each host its own"}}}
-	}
 	value := r.Object.get(column)
 	if a.marked(value) {
 		return cellView{Classes: []string{classHit}, Value: viewValue(value)}
