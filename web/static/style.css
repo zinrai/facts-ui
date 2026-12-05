@@ -112,6 +112,3 @@ section.record:target h2 { color: var(--link); }
   nav.top { gap: 0.9rem; }
   table.rows th, table.rows td { padding: 0.3rem 0.4rem; }
 }
-
-p.names { line-height: 1.9; }
-p.names a { margin-right: 0.75rem; white-space: nowrap; }

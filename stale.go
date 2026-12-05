@@ -79,6 +79,12 @@ type silentView struct {
 	Hosts []silentHost
 }
 
+// hostLink is a host by its name, leading to its page.
+type hostLink struct {
+	URL  string
+	Host string
+}
+
 type silentHost struct {
 	hostLink
 	MachineID string

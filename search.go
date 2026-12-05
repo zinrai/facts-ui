@@ -130,7 +130,6 @@ type searchView struct {
 	Matches []matchOption
 	Notes   []string
 	Nothing []nothingView
-	Named   []namedView
 	Groups  []groupView
 	Hints   shown
 }
@@ -149,23 +148,16 @@ type nothingView struct {
 	Wider []string
 }
 
-// namedView is the hosts found by their name.
-type namedView struct {
-	Count int
-	Hosts []hostLink
-}
-
-type hostLink struct {
-	URL  string
-	Host string
-}
-
+// groupView is one place the value was found in: a kind of a producer, or
+// the names of the hosts. Whichever, it is a heading and a table whose
+// rows count hosts, so that one result is read as any other. From is the
+// producer, of a kind.
 type groupView struct {
-	Kind     string
-	Producer string
-	Count    string
-	Columns  []string
-	Rows     []rowView
+	Name    string
+	From    []string
+	Count   string
+	Columns []string
+	Rows    []rowView
 }
 
 // rowView is a row with how many hosts have it. The count leads to them,
@@ -210,7 +202,7 @@ func (v searchView) found(a asked, res searchResult, named []hostSummary) search
 		v.Nothing = []nothingView{a.nothing()}
 	}
 	if len(named) > 0 {
-		v.Named = []namedView{{Count: len(named), Hosts: hostLinks(named)}}
+		v.Groups = append(v.Groups, viewNames(named))
 	}
 	for _, g := range a.groupRows(res.Rows) {
 		v.Groups = append(v.Groups, a.viewGroup(g))
@@ -226,16 +218,26 @@ func (a asked) nothing() nothingView {
 	return n
 }
 
-func hostLinks(hosts []hostSummary) []hostLink {
-	var links []hostLink
-	for _, h := range hosts {
-		links = append(links, hostLink{URL: hostURL(h.MachineID), Host: h.Host})
+// viewNames is the hosts found by their name, which come ordered by it: a
+// row for each name, with how many hosts have it. Every name is a hit:
+// it is what matched.
+func viewNames(named []hostSummary) groupView {
+	v := groupView{Name: "host names", Columns: []string{"host"}}
+	for _, h := range named {
+		last := len(v.Rows) - 1
+		if last >= 0 && v.Rows[last].URL == namedURL(h.Host) {
+			v.Rows[last].Hosts++
+			continue
+		}
+		name := cellView{Classes: []string{classHit}, Value: valueView{Texts: []string{h.Host}}}
+		v.Rows = append(v.Rows, rowView{Hosts: 1, URL: namedURL(h.Host), Cells: []cellView{name}})
 	}
-	return links
+	v.Count = counted(len(v.Rows), "row")
+	return v
 }
 
 func (a asked) viewGroup(g searchGroup) groupView {
-	v := groupView{Kind: g.Kind, Producer: g.Producer, Count: counted(len(g.Rows), "row"), Columns: g.Columns}
+	v := groupView{Name: g.Kind, From: []string{g.Producer}, Count: counted(len(g.Rows), "row"), Columns: g.Columns}
 	for _, r := range g.Rows {
 		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, URL: foundURL(r.Found), Cells: a.viewCells(r, g.Columns)})
 	}

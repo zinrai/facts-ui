@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -60,5 +61,29 @@ func TestOnlyTheFoundOfARowIsFollowed(t *testing.T) {
 
 	if resp := ask(h, "/api/hosts"); resp.Code != http.StatusBadRequest {
 		t.Errorf("following /api/hosts as a row = %d, want 400", resp.Code)
+	}
+}
+
+func TestCountOfAHostNameLeadsAsTheCountOfARowDoes(t *testing.T) {
+	h := mustHandler(t, map[string]string{
+		"/api/hosts?host=web-tokyo-001&match=is": `[` + hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `]`,
+		"/api/hosts?host=web-tokyo-002&match=is": `[` + hostJSON("web-tokyo-002", hoursAgo(1), hoursAgo(1)) + `,` + hostJSON("web-tokyo-002", hoursAgo(1), hoursAgo(1)) + `]`,
+		"/api/hosts?host=web-tokyo-003&match=is": `[]`,
+	})
+
+	one := httptest.NewRecorder()
+	h.ServeHTTP(one, httptest.NewRequest(http.MethodGet, "/named?host=web-tokyo-001", nil))
+	if one.Code != http.StatusSeeOther || !strings.HasPrefix(one.Header().Get("Location"), "/hosts/") {
+		t.Errorf("name of one host = %d to %q, want 303 to the page of the host", one.Code, one.Header().Get("Location"))
+	}
+	two := httptest.NewRecorder()
+	h.ServeHTTP(two, httptest.NewRequest(http.MethodGet, "/named?host=web-tokyo-002", nil))
+	if two.Code != http.StatusOK || strings.Count(two.Body.String(), "\n") != 3 || !strings.HasPrefix(two.Body.String(), "host,machine_id\n") {
+		t.Errorf("name of two hosts = %d %q, want a CSV of host,machine_id and two hosts", two.Code, two.Body.String())
+	}
+	none := httptest.NewRecorder()
+	h.ServeHTTP(none, httptest.NewRequest(http.MethodGet, "/named?host=web-tokyo-003", nil))
+	if none.Code != http.StatusNotFound {
+		t.Errorf("name of no host = %d, want 404", none.Code)
 	}
 }

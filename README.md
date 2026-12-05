@@ -45,14 +45,15 @@ facts-ui stops on SIGINT or SIGTERM after the requests in flight finish.
 The first page is a search, for the question that comes most often: which
 hosts have a vulnerable package, a kernel, a BIOS version, a disk model, a
 serial. It looks for hosts by their name and by every string value they
-sent, equal to what is typed, starting with it (`linux-image-` finds every
-kernel package) or containing it (`ssl` finds `openssl` and `libssl3`).
+sent, equal to what is typed or starting with it (`linux-image-` finds
+every kernel package).
 
-The result is a table per producer and kind. Each row is an object the
-hosts sent, such as one package at one version, with how many hosts have
-it. The cell that matched is marked and comes first. The count leads to
-the hosts: a count of 1 to the page of that host, a larger one to a CSV
-of them, `host,machine_id` whatever was searched for. What each host has
+The result is a table per producer and kind, and one of the host names
+that matched; all read alike. Each row is an object the hosts sent, such
+as one package at one version, or a name, with how many hosts have it.
+The cell that matched is marked and comes first. The count leads to the
+hosts: a count of 1 to the page of that host, a larger one to a CSV of
+them, `host,machine_id` whatever was searched for. What each host has
 of its own, as a server's serial, is on the host's page. There is no page
 of a row's hosts: a row may have every host there is.
 
@@ -63,6 +64,7 @@ searching again shortly is all there is to do.
 - `/?q=VALUE[&match=prefix]`: the search.
 - `/found?row=URL`: where the count of a search row leads, as the search
   links to it: the page of the one host, or the CSV of several.
+- `/named?host=NAME`: the same for the count of a host name.
 - `/stale`: the hosts with a record generated over a week ago, the oldest
   first: those that send no more, and those that still send but have a
   producer whose record is old. Times are coloured over a week and over

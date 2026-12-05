@@ -17,15 +17,9 @@
   {{- range .Nothing}}
   <p class="empty">No host has a value or a name {{.How}} <code>{{.Q}}</code>.{{range .Wider}} <a href="{{.}}">Search for what starts with it</a>.{{end}}</p>
   {{- end}}
-  {{- range .Named}}
-  <section class="group">
-    <h2>Hosts <span class="muted">by name &middot; {{.Count}}</span></h2>
-    <p class="names">{{range .Hosts}}<a href="{{.URL}}">{{.Host}}</a> {{end}}</p>
-  </section>
-  {{- end}}
   {{- range .Groups}}
   <section class="group">
-    <h2>{{.Kind}} <span class="muted">from {{.Producer}} &middot; {{.Count}}</span></h2>
+    <h2>{{.Name}} <span class="muted">{{range .From}}from {{.}} &middot; {{end}}{{.Count}}</span></h2>
     <div class="scroll"><table class="rows">
       <thead><tr><th class="num">Hosts</th>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead>
       <tbody>
