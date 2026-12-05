@@ -17,11 +17,10 @@ type asked struct {
 }
 
 // matches are the matches the inventory takes, each as the pages word it
-// in a sentence, as in "a value containing ssl", and on the form.
+// in a sentence, as in "a value starting with ssl", and on the form.
 var matches = []struct{ match, phrase, option string }{
 	{"is", "equal to", "is"},
 	{"prefix", "starting with", "starts with"},
-	{"contains", "containing", "contains"},
 }
 
 // matchPhrase is "" for a match the inventory does not take.
@@ -50,8 +49,6 @@ func (a asked) marked(n node) bool {
 	switch a.Match {
 	case "prefix":
 		return strings.HasPrefix(n.scalar, a.Q)
-	case "contains":
-		return strings.Contains(n.scalar, a.Q)
 	default:
 		return n.scalar == a.Q
 	}
@@ -145,7 +142,7 @@ type matchOption struct {
 }
 
 // nothingView tells that no host was found. Wider is the search for what
-// contains the value, when that was not the one made.
+// starts with the value, when that was not the one made.
 type nothingView struct {
 	How   string
 	Q     string
@@ -223,8 +220,8 @@ func (v searchView) found(a asked, res searchResult, named []hostSummary) search
 
 func (a asked) nothing() nothingView {
 	n := nothingView{How: matchPhrase(a.Match), Q: a.Q}
-	if a.Match != "contains" {
-		n.Wider = []string{asked{Q: a.Q, Match: "contains"}.url()}
+	if a.Match != "prefix" {
+		n.Wider = []string{asked{Q: a.Q, Match: "prefix"}.url()}
 	}
 	return n
 }
@@ -280,7 +277,7 @@ func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 		a.Match = "is"
 	}
 	if matchPhrase(a.Match) == "" {
-		http.Error(w, "match is is, prefix or contains", http.StatusBadRequest)
+		http.Error(w, "match is is or prefix", http.StatusBadRequest)
 		return
 	}
 	v := newSearchView(a)

@@ -56,11 +56,11 @@ of them, `host,machine_id` whatever was searched for. What each host has
 of its own, as a server's serial, is on the host's page. There is no page
 of a row's hosts: a row may have every host there is.
 
-The inventory serves only so many searches by a part of a value, and
+The inventory serves only so many searches by the start of a value, and
 lists of hosts, at once. When it is busy with them the page says so, and
 searching again shortly is all there is to do.
 
-- `/?q=VALUE[&match=prefix|contains]`: the search.
+- `/?q=VALUE[&match=prefix]`: the search.
 - `/found?row=URL`: where the count of a search row leads, as the search
   links to it: the page of the one host, or the CSV of several.
 - `/stale`: the hosts with a record generated over a week ago, the oldest

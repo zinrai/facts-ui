@@ -15,7 +15,7 @@
   <p class="note">{{.}}</p>
   {{- end}}
   {{- range .Nothing}}
-  <p class="empty">No host has a value or a name {{.How}} <code>{{.Q}}</code>.{{range .Wider}} <a href="{{.}}">Search for what contains it</a>.{{end}}</p>
+  <p class="empty">No host has a value or a name {{.How}} <code>{{.Q}}</code>.{{range .Wider}} <a href="{{.}}">Search for what starts with it</a>.{{end}}</p>
   {{- end}}
   {{- range .Named}}
   <section class="group">
@@ -42,7 +42,6 @@
     <ul>
       <li><a href="/?q=openssl">openssl</a> &mdash; a package, by its name or its source package</li>
       <li><a href="/?q=linux-image-&amp;match=prefix">linux-image-</a>, starts with &mdash; every kernel package</li>
-      <li><a href="/?q=ssl&amp;match=contains">ssl</a>, contains &mdash; openssl, libssl3 and whatever else has it in a value</li>
       <li><a href="/?q=PowerEdge%20R650">PowerEdge R650</a> &mdash; a server model; each host's serial is on its page</li>
       <li><a href="/?q=web-&amp;match=prefix">web-</a>, starts with &mdash; hosts by name</li>
       <li>a serial, a BIOS version, a disk model or firmware, a MAC address</li>

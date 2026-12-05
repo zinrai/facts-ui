@@ -29,24 +29,24 @@ func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *tes
 	}
 }
 
-func TestSearchPageMarksACellThatContainsTheValueWhenAskedForWhatContainsIt(t *testing.T) {
+func TestSearchPageMarksACellThatStartsWithTheValueWhenAskedForWhatStartsWithIt(t *testing.T) {
 	h := mustHandler(t, map[string]string{
-		"/api/search?q=ssl&match=contains": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
+		"/api/search?q=open&match=prefix": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
 			"object":{"name":"openssl","version":"3.0.1"},"per_host":[],"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
-		"/api/hosts?host=ssl&match=contains": `[]`,
+		"/api/hosts?host=open&match=prefix": `[]`,
 	})
 
-	page := get(t, h, "/?q=ssl&match=contains")
+	page := get(t, h, "/?q=open&match=prefix")
 
-	if !strings.Contains(page, `<td class="hit">openssl</td>`) || !strings.Contains(page, `<option value="contains" selected>`) {
-		t.Errorf("page does not mark openssl, or does not keep contains chosen:\n%s", page)
+	if !strings.Contains(page, `<td class="hit">openssl</td>`) || !strings.Contains(page, `<option value="prefix" selected>`) {
+		t.Errorf("page does not mark openssl, or does not keep starts with chosen:\n%s", page)
 	}
 }
 
 func TestSearchPageTellsWhatTheInventorySaidWhenItRefusedTheSearch(t *testing.T) {
-	h := mustHandler(t, map[string]string{"/api/search?q=ss&match=contains": "refused: q is shorter than 3 characters"})
+	h := mustHandler(t, map[string]string{"/api/search?q=ss&match=prefix": "refused: q is shorter than 3 characters"})
 
-	page := get(t, h, "/?q=ss&match=contains")
+	page := get(t, h, "/?q=ss&match=prefix")
 
 	if !strings.Contains(page, "q is shorter than 3 characters") || !strings.Contains(page, `value="ss"`) {
 		t.Errorf("page does not tell why ss was not searched for, or does not keep it typed:\n%s", page)
@@ -54,22 +54,40 @@ func TestSearchPageTellsWhatTheInventorySaidWhenItRefusedTheSearch(t *testing.T)
 }
 
 func TestSearchPageTellsThatTheInventoryIsBusyAndKeepsWhatWasTyped(t *testing.T) {
-	h := mustHandler(t, map[string]string{"/api/search?q=ssl&match=contains": "busy"})
+	h := mustHandler(t, map[string]string{"/api/search?q=ssl&match=prefix": "busy"})
 
-	page := get(t, h, "/?q=ssl&match=contains")
+	page := get(t, h, "/?q=ssl&match=prefix")
 
-	if !strings.Contains(page, "Try again shortly") || !strings.Contains(page, `value="ssl"`) || !strings.Contains(page, `<option value="contains" selected>`) {
-		t.Errorf("page does not tell that the inventory is busy, or does not keep ssl and contains:\n%s", page)
+	if !strings.Contains(page, "Try again shortly") || !strings.Contains(page, `value="ssl"`) || !strings.Contains(page, `<option value="prefix" selected>`) {
+		t.Errorf("page does not tell that the inventory is busy, or does not keep ssl and starts with:\n%s", page)
 	}
 }
 
 func TestAMatchTheInventoryDoesNotTakeIsRefused(t *testing.T) {
 	h := mustHandler(t, map[string]string{})
 
-	resp := httptest.NewRecorder()
-	h.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, "/?q=ssl&match=suffix", nil))
+	for _, url := range []string{"/?q=ssl&match=suffix", "/?q=ssl&match=contains"} {
+		resp := httptest.NewRecorder()
+		h.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, url, nil))
+		if resp.Code != http.StatusBadRequest {
+			t.Errorf("GET %s = %d, want 400", url, resp.Code)
+		}
+	}
+}
 
-	if resp.Code != http.StatusBadRequest {
-		t.Errorf("GET /?q=ssl&match=suffix = %d, want 400", resp.Code)
+func TestSearchPageOfNothingFoundLeadsToWhatStartsWithTheValue(t *testing.T) {
+	h := mustHandler(t, map[string]string{
+		"/api/search?q=linux-image&match=is":       `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=linux-image&match=is":     `[]`,
+		"/api/search?q=linux-image&match=prefix":   `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=linux-image&match=prefix": `[]`,
+	})
+	const link = `<a href="/?match=prefix&amp;q=linux-image">Search for what starts with it</a>`
+
+	if page := get(t, h, "/?q=linux-image"); !strings.Contains(page, link) {
+		t.Errorf("page of nothing equal to linux-image does not lead to what starts with it:\n%s", page)
+	}
+	if page := get(t, h, "/?q=linux-image&match=prefix"); strings.Contains(page, "Search for what starts with it") {
+		t.Errorf("page of nothing starting with linux-image leads to the search it is:\n%s", page)
 	}
 }
