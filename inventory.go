@@ -21,6 +21,21 @@ type inventory struct {
 	client *http.Client
 }
 
+// newInventory is the inventory at a URL, the one the paths of its API
+// are added to. A URL with a query or a fragment is refused: a path
+// added after one is part of it, and every request would ask the
+// inventory for its first page.
+func newInventory(given string) (inventory, error) {
+	u, err := url.Parse(given)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return inventory{}, fmt.Errorf("%q is not an http or https URL", given)
+	}
+	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return inventory{}, fmt.Errorf("%q has a query or a fragment; give the URL the API's paths are added to", given)
+	}
+	return inventory{base: strings.TrimSuffix(given, "/"), client: &http.Client{Timeout: 60 * time.Second}}, nil
+}
+
 type hostSummary struct {
 	MachineID       string     `json:"machine_id"`
 	Host            string     `json:"host"`

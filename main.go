@@ -6,10 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 )
@@ -41,13 +39,9 @@ func run() error {
 	if *inventoryURL == "" {
 		return fmt.Errorf("-inventory is required; %s", usage)
 	}
-	u, err := url.Parse(*inventoryURL)
-	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return fmt.Errorf("-inventory %q is not an http or https URL", *inventoryURL)
-	}
-	inv := inventory{
-		base:   strings.TrimSuffix(*inventoryURL, "/"),
-		client: &http.Client{Timeout: 60 * time.Second},
+	inv, err := newInventory(*inventoryURL)
+	if err != nil {
+		return fmt.Errorf("-inventory %w", err)
 	}
 	return serve(&http.Server{Addr: *listen, Handler: newHandler(inv), ReadHeaderTimeout: 10 * time.Second})
 }
