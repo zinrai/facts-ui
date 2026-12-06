@@ -46,8 +46,10 @@ func foundHosts(w http.ResponseWriter, r *http.Request, inv inventory) {
 
 // writeHostsCSV writes the hosts by name with their machine_id, the same
 // two columns whatever the row: a name alone does not tell two hosts of
-// one name apart, as a reinstalled host leaves, and what each host has of
-// its own is on its page.
+// one name apart, as a reinstalled host leaves. The names are written as
+// they are, not guarded against a spreadsheet that reads one as a
+// formula: the file is what hands the hosts to another tool, which needs
+// the names unchanged.
 func writeHostsCSV(w http.ResponseWriter, hosts []foundHost) {
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="hosts.csv"`)
