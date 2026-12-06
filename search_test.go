@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -110,5 +111,42 @@ func TestHostNamesAreATableOfRowsThatCountHostsAsEveryOtherResult(t *testing.T) 
 		if !strings.Contains(page, want) {
 			t.Errorf("page of the hosts named web-... is without %s:\n%s", want, page)
 		}
+	}
+}
+
+func TestHostNamesBeyondTheRowsOfAPageAreLeftOutAndThePageSaysSo(t *testing.T) {
+	var hosts []string
+	for i := range maxNames + 1 {
+		hosts = append(hosts, hostJSON(fmt.Sprintf("web-%04d", i), hoursAgo(1), hoursAgo(1)))
+	}
+	h := mustHandler(t, map[string]string{
+		"/api/search?q=web-&match=prefix":   `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=web-&match=prefix": `[` + strings.Join(hosts, ",") + `]`,
+	})
+
+	page := get(t, h, "/?q=web-&match=prefix")
+
+	if !strings.Contains(page, "web-0499") || strings.Contains(page, "web-0500") {
+		t.Errorf("page does not end the host names with the 500th")
+	}
+	for _, want := range []string{`<span class="muted">500 rows</span>`, "Only the first 500 rows are shown."} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page that left a host name out is without %q", want)
+		}
+	}
+}
+
+func TestPageOfAsManyHostNamesAsItShowsDoesNotSayThatSomeAreLeftOut(t *testing.T) {
+	var hosts []string
+	for i := range maxNames {
+		hosts = append(hosts, hostJSON(fmt.Sprintf("web-%04d", i), hoursAgo(1), hoursAgo(1)))
+	}
+	h := mustHandler(t, map[string]string{
+		"/api/search?q=web-&match=prefix":   `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=web-&match=prefix": `[` + strings.Join(hosts, ",") + `]`,
+	})
+
+	if page := get(t, h, "/?q=web-&match=prefix"); strings.Contains(page, "Only the first") {
+		t.Errorf("page of 500 host names says that some are left out")
 	}
 }
