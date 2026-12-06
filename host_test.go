@@ -55,6 +55,17 @@ func TestHostPageShowsEveryRecordWithWhenItWasReceived(t *testing.T) {
 	}
 }
 
+func TestRecordThatArrivedAfterItsTimesWereReadShowsNoTimeNotAWrongOne(t *testing.T) {
+	h := mustHandler(t, hostOf(receivedOf("hostfacts", "dmi", "2026-12-01T00:00:05Z"),
+		recordOf("hostfacts", "dmi", `{}`), recordOf("hostfacts", "os", `{}`)))
+
+	page := get(t, h, "/hosts/"+hostA)
+
+	if row := page[strings.Index(page, `<a href="#hostfacts.os">`):]; !strings.Contains(row[:strings.Index(row, "</tr>")], "<td></td>") {
+		t.Errorf("row of the record without a time of receiving shows one:\n%s", page)
+	}
+}
+
 func TestHostTheInventoryHasNotIsNotFound(t *testing.T) {
 	h := mustHandler(t, map[string]string{})
 

@@ -8,7 +8,7 @@
     <thead><tr><th>Kind</th><th>Producer</th><th>Generated</th><th>Received</th></tr></thead>
     <tbody>
     {{- range .Records}}
-      <tr><td><a href="#{{.Anchor}}">{{.Kind}}</a></td><td>{{.Producer}} {{.Version}}</td><td>{{template "when" .Generated}}</td><td>{{template "when" .Received}}</td></tr>
+      <tr><td><a href="#{{.Anchor}}">{{.Kind}}</a></td><td>{{.Producer}} {{.Version}}</td><td>{{template "when" .Generated}}</td><td>{{range .Received}}{{template "when" .}}{{end}}</td></tr>
     {{- end}}
     </tbody>
   </table>
