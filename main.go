@@ -43,7 +43,13 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("-inventory %w", err)
 	}
-	return serve(&http.Server{Addr: *listen, Handler: newHandler(inv), ReadHeaderTimeout: 10 * time.Second})
+	return serve(&http.Server{
+		Addr: *listen, Handler: newHandler(inv), ReadHeaderTimeout: 10 * time.Second,
+		// No time to write an answer in: a CSV of every host is as long
+		// in the writing as its reader is slow. An idle connection is
+		// closed, which a proxy in front may not do.
+		IdleTimeout: 2 * time.Minute,
+	})
 }
 
 // serve runs until SIGINT or SIGTERM, then lets the requests in flight
