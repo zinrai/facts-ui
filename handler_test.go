@@ -15,7 +15,9 @@ const (
 )
 
 // mustHandler serves the pages over a fake inventory that answers each
-// path and query with the body given for it.
+// path and query with the body given for it: 400 for a body that starts
+// with "refused: ", 503 for "busy", 500 for "failed", and 404 for what
+// it was given no body for.
 func mustHandler(t *testing.T, answers map[string]string) http.Handler {
 	t.Helper()
 	byRequest := map[string]string{}
@@ -38,6 +40,10 @@ func mustHandler(t *testing.T, answers map[string]string) http.Handler {
 		}
 		if body == "busy" {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
+			return
+		}
+		if body == "failed" {
+			http.Error(w, "failed", http.StatusInternalServerError)
 			return
 		}
 		w.Write([]byte(body))
@@ -64,6 +70,23 @@ func get(t *testing.T, h http.Handler, path string) string {
 		t.Fatalf("GET %s = %d %q, want 200", path, resp.Code, resp.Body.String())
 	}
 	return resp.Body.String()
+}
+
+// answer is what a page answers, when it may be other than 200.
+func answer(h http.Handler, path string) *httptest.ResponseRecorder {
+	resp := httptest.NewRecorder()
+	h.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, path, nil))
+	return resp
+}
+
+// mustHave fails for every part the page is without.
+func mustHave(t *testing.T, page string, parts ...string) {
+	t.Helper()
+	for _, part := range parts {
+		if !strings.Contains(page, part) {
+			t.Errorf("page is without %s:\n%s", part, page)
+		}
+	}
 }
 
 func quote(s string) string {

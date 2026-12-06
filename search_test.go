@@ -16,14 +16,17 @@ const foundOpenssl = `/api/found?object={"name":"openssl"}`
 func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *testing.T) {
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=openssl&match=is": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
-			"object":{"version":"3.0.1","name":"openssl"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
+			"object":{"version":"3.0.1","name":"openssl","source":"openssl-src"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
 		"/api/hosts?host=openssl&limit=501&match=is": `[]`,
 	})
 
 	page := get(t, h, "/?q=openssl")
 
-	if !strings.Contains(page, `<td class="hit">openssl</td>`) || strings.Contains(page, `<td class="hit">3.0.1</td>`) {
-		t.Errorf("page marks other than the cell that holds openssl:\n%s", page)
+	if !strings.Contains(page, `<td class="hit">openssl</td>`) || strings.Count(page, `class="hit"`) != 1 {
+		t.Errorf("page marks other than the cell that is openssl:\n%s", page)
+	}
+	if !strings.Contains(page, `<th>name</th><th>version</th><th>source</th>`) {
+		t.Errorf("page does not show the column that matched first, which the object has second:\n%s", page)
 	}
 	if link := `<a href="/found?row=` + url.QueryEscape(foundOpenssl) + `">2</a>`; !strings.Contains(page, link) {
 		t.Errorf("page does not lead from the count of the row to its hosts with %s:\n%s", link, page)
@@ -112,6 +115,35 @@ func TestHostNamesAreATableOfRowsThatCountHostsAsEveryOtherResult(t *testing.T) 
 			t.Errorf("page of the hosts named web-... is without %s:\n%s", want, page)
 		}
 	}
+}
+
+func TestSearchPageShowsATableForEachProducerAndKind(t *testing.T) {
+	row := func(producer, kind, object string) string {
+		return `{"producer":"` + producer + `","kind":"` + kind + `","object":` + object + `,"hosts":1,"found":` + quote(foundOpenssl) + `}`
+	}
+	h := mustHandler(t, map[string]string{
+		"/api/search?q=x&match=is": `{"rows":[` + row("a", "one", `{"p":"x"}`) + `,` + row("a", "one", `{"p":"x","q":"y"}`) + `,` +
+			row("a", "two", `{"r":"x"}`) + `,` + row("b", "two", `{"s":"x"}`) + `],"truncated":true}`,
+		"/api/hosts?host=x&limit=501&match=is": `[]`,
+	})
+
+	page := get(t, h, "/?q=x")
+
+	mustHave(t, page,
+		`<h2>one <span class="muted">from a &middot; 2 rows</span></h2>`, `<th>p</th><th>q</th></tr>`,
+		`<h2>two <span class="muted">from a &middot; 1 row</span></h2>`, `<th>r</th></tr>`,
+		`<h2>two <span class="muted">from b &middot; 1 row</span></h2>`, `<th>s</th></tr>`,
+		"Only the first 500 rows are shown.")
+}
+
+func TestSearchPageMarksAListThatHoldsTheValue(t *testing.T) {
+	h := mustHandler(t, map[string]string{
+		"/api/search?q=10.0.0.1&match=is": `{"rows":[{"producer":"hostfacts","kind":"net",
+			"object":{"name":"eth0","addresses":["10.0.0.1","10.0.0.2"]},"hosts":1,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
+		"/api/hosts?host=10.0.0.1&limit=501&match=is": `[]`,
+	})
+
+	mustHave(t, get(t, h, "/?q=10.0.0.1"), `<td class="hit">10.0.0.1, 10.0.0.2</td>`)
 }
 
 func TestHostNamesBeyondTheRowsOfAPageAreLeftOutAndThePageSaysSo(t *testing.T) {

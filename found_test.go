@@ -38,6 +38,9 @@ func TestRowOfSeveralHostsIsACSVOfNameAndMachineIDWhateverTheRow(t *testing.T) {
 	if want := "host,machine_id\nweb-tokyo-001," + hostA + "\nweb-tokyo-001," + hostB + "\n"; resp.Code != http.StatusOK || resp.Body.String() != want {
 		t.Errorf("row of two hosts = %d %q, want %q", resp.Code, resp.Body.String(), want)
 	}
+	if kind, as := resp.Header().Get("Content-Type"), resp.Header().Get("Content-Disposition"); !strings.HasPrefix(kind, "text/csv") || !strings.Contains(as, "attachment") {
+		t.Errorf("row of two hosts is sent as %q, %q, want a CSV to save", kind, as)
+	}
 }
 
 func TestRowNoHostHasAnyMoreIsNotFound(t *testing.T) {
@@ -57,10 +60,13 @@ func TestBusyInventoryIsToldAsBusyNotAsBroken(t *testing.T) {
 }
 
 func TestOnlyTheFoundOfARowIsFollowed(t *testing.T) {
-	h := mustHandler(t, map[string]string{"/api/hosts": `{"hosts":[{"machine_id":"` + hostA + `","host":"web-tokyo-001"}]}`})
+	one := `{"hosts":[{"machine_id":"` + hostA + `","host":"web-tokyo-001"}]}`
+	h := mustHandler(t, map[string]string{"/api/hosts": one, "/api/hosts?x=/api/found?": one})
 
-	if resp := ask(h, "/api/hosts"); resp.Code != http.StatusBadRequest {
-		t.Errorf("following /api/hosts as a row = %d, want 400", resp.Code)
+	for _, row := range []string{"/api/hosts", "/api/hosts?x=/api/found?"} {
+		if resp := ask(h, row); resp.Code != http.StatusBadRequest {
+			t.Errorf("following %s as a row = %d, want 400", row, resp.Code)
+		}
 	}
 }
 

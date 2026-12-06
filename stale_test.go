@@ -35,6 +35,19 @@ func TestStaleHostsBeyondThoseAPageListsAreLeftOutAndThePageSaysSo(t *testing.T)
 	}
 }
 
+func TestStalePageListsHostsThatStillSendApartWithTheirOldRecord(t *testing.T) {
+	h := mustHandler(t, map[string]string{"/api/hosts?limit=501&oldest_before=168h0m0s": `[` +
+		hostJSON("gone-001", hoursAgo(240), hoursAgo(240)) + `,` + hostJSON("sends-001", hoursAgo(1), hoursAgo(240)) + `]`})
+
+	page := get(t, h, "/stale")
+
+	silent, old := strings.Index(page, "Hosts that send no more"), strings.Index(page, "Old records of hosts that still send")
+	if silent < 0 || old < silent || strings.Index(page, "gone-001") > old || strings.Index(page, "sends-001") < old {
+		t.Fatalf("page does not list gone-001 as sending no more and sends-001 after it, as still sending:\n%s", page)
+	}
+	mustHave(t, page[old:], `<td>dpkg</td><td>hostfacts-dpkg</td><td class="old-week">`)
+}
+
 func TestAHostThatStillSendsIsListedWithItsOldRecordNotAsSilent(t *testing.T) {
 	hosts := []hostSummary{summary("gone-001", hoursAgo(240), hoursAgo(240)), summary("sends-001", hoursAgo(1), hoursAgo(240))}
 
