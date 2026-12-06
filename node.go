@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"slices"
 	"strconv"
 )
 
@@ -99,31 +98,24 @@ func decodeArray(dec *json.Decoder) (node, error) {
 	return n, err
 }
 
+// columnsOf is the keys of the objects, in the order they first appear.
 func columnsOf(objects []node) []string {
 	var keys []string
+	seen := map[string]bool{}
 	for _, o := range objects {
-		keys = appendMissing(keys, o.keys())
+		keys = o.appendNewKeys(keys, seen)
 	}
 	return keys
 }
 
-func (n node) keys() []string {
-	var keys []string
+func (n node) appendNewKeys(keys []string, seen map[string]bool) []string {
 	for _, m := range n.members {
-		keys = append(keys, m.Key)
-	}
-	return keys
-}
-
-// appendMissing appends the items of more that list lacks, keeping the
-// order they first appear in.
-func appendMissing(list, more []string) []string {
-	for _, item := range more {
-		if !slices.Contains(list, item) {
-			list = append(list, item)
+		if !seen[m.Key] {
+			seen[m.Key] = true
+			keys = append(keys, m.Key)
 		}
 	}
-	return list
+	return keys
 }
 
 func (n node) get(key string) node {

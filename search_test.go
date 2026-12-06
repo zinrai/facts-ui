@@ -141,6 +141,25 @@ func TestSearchPageMarksAListThatHoldsTheValue(t *testing.T) {
 	mustHave(t, get(t, h, "/?q=10.0.0.1"), `<td class="hit">10.0.0.1, 10.0.0.2</td>`)
 }
 
+func TestSearchPageShowsOnlySoManyColumnsOfObjectsThatShareNoKey(t *testing.T) {
+	var members []string
+	for i := range maxColumns + 10 {
+		members = append(members, fmt.Sprintf(`"k%02d":"x"`, i))
+	}
+	h := mustHandler(t, map[string]string{
+		"/api/search?q=x&match=is": `{"rows":[{"producer":"p","kind":"wide","object":{` + strings.Join(members, ",") +
+			`},"hosts":1,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
+		"/api/hosts?host=x&limit=501&match=is": `[]`,
+	})
+
+	page := get(t, h, "/?q=x")
+
+	mustHave(t, page, "<th>k49</th>", "Only the first 50 of 60 columns are shown.")
+	if strings.Contains(page, "<th>k50</th>") {
+		t.Errorf("page shows more than %d columns of an object of 60", maxColumns)
+	}
+}
+
 func TestHostNamesBeyondTheRowsOfAPageAreLeftOutAndThePageSaysSo(t *testing.T) {
 	var hosts []string
 	for i := range maxHosts + 1 {

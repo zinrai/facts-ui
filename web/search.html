@@ -19,7 +19,7 @@
   {{- end}}
   {{- range .Groups}}
   <section class="group">
-    <h2>{{.Name}} <span class="muted">{{range .From}}from {{.}} &middot; {{end}}{{.Count}}</span></h2>
+    <h2>{{.Name}} <span class="muted">{{range .From}}from {{.}} &middot; {{end}}{{.Count}}{{range .Notes}} &middot; {{.}}{{end}}</span></h2>
     <div class="scroll"><table class="rows">
       <thead><tr><th class="num">Hosts</th>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead>
       <tbody>

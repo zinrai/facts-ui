@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -110,6 +111,21 @@ func (a asked) columns(rows []searchRow) []string {
 	return slices.Concat(hit, rest)
 }
 
+// maxColumns is how many columns a table shows. The keys of its objects
+// are not the pages' to bound, and a table of objects that share no key
+// has as many columns as rows: a few kilobytes of such a record would be
+// tens of megabytes of page.
+const maxColumns = 50
+
+// firstColumns is the columns a table shows, with a note when it is not
+// all of them.
+func firstColumns(columns []string) ([]string, []string) {
+	if len(columns) <= maxColumns {
+		return columns, nil
+	}
+	return columns[:maxColumns], []string{fmt.Sprintf("Only the first %d of %d columns are shown.", maxColumns, len(columns))}
+}
+
 func (a asked) columnHit(column string, rows []searchRow) bool {
 	for _, r := range rows {
 		if a.marked(r.Object.get(column)) {
@@ -153,6 +169,7 @@ type groupView struct {
 	Name    string
 	From    []string
 	Count   string
+	Notes   []string
 	Columns []string
 	Rows    []rowView
 }
@@ -238,9 +255,10 @@ func viewNames(named []hostSummary) groupView {
 }
 
 func (a asked) viewGroup(g searchGroup) groupView {
-	v := groupView{Name: g.Kind, From: []string{g.Producer}, Count: counted(len(g.Rows), "row"), Columns: g.Columns}
+	v := groupView{Name: g.Kind, From: []string{g.Producer}, Count: counted(len(g.Rows), "row")}
+	v.Columns, v.Notes = firstColumns(g.Columns)
 	for _, r := range g.Rows {
-		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, URL: foundURL(r.Found), Cells: a.viewCells(r, g.Columns)})
+		v.Rows = append(v.Rows, rowView{Hosts: r.Hosts, URL: foundURL(r.Found), Cells: a.viewCells(r, v.Columns)})
 	}
 	return v
 }

@@ -83,6 +83,9 @@ searching again shortly is all there is to do.
 - `/hosts/MACHINE_ID`: the latest records of a host. The records as the
   host sent them are what the inventory's `/api/records` gives a tool.
 
+A table shows 50 columns at most, and says so when its objects have
+more keys.
+
 A page answers 502 when the inventory cannot be read.
 
 ## License

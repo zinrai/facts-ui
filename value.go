@@ -26,6 +26,7 @@ type pairView struct {
 // tableView is a list of objects: one row each, a column for every key.
 type tableView struct {
 	Count   string
+	Notes   []string
 	Columns []string
 	Rows    [][]valueView
 }
@@ -97,7 +98,8 @@ func scalars(items []node) []string {
 // order they first appear: objects of one list may not all have the same
 // keys, and a row is empty where its object has none.
 func viewTable(objects []node) tableView {
-	t := tableView{Count: counted(len(objects), "row"), Columns: columnsOf(objects)}
+	t := tableView{Count: counted(len(objects), "row")}
+	t.Columns, t.Notes = firstColumns(columnsOf(objects))
 	for _, o := range objects {
 		t.Rows = append(t.Rows, viewCells(o, t.Columns))
 	}

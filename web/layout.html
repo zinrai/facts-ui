@@ -35,7 +35,7 @@
 {{- range .Objects}}<table class="kv">{{range .Pairs}}<tr><th>{{.Key}}</th><td>{{template "value" .Value}}</td></tr>{{end}}</table>{{end}}
 {{- range .Tables}}
 <div class="list">
-  <p class="list-bar muted">{{.Count}}</p>
+  <p class="list-bar muted">{{.Count}}{{range .Notes}} &middot; {{.}}{{end}}</p>
   <div class="scroll"><table class="rows">
     <thead><tr>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead>
     <tbody>{{range .Rows}}<tr>{{range .}}<td>{{template "value" .}}</td>{{end}}</tr>{{end}}</tbody>

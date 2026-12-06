@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -59,5 +60,21 @@ func TestHostTheInventoryHasNotIsNotFound(t *testing.T) {
 
 	if resp := answer(h, "/hosts/"+hostA); resp.Code != http.StatusNotFound {
 		t.Errorf("page of a host the inventory has not = %d, want 404", resp.Code)
+	}
+}
+
+func TestTableOfObjectsThatShareNoKeyShowsOnlySoManyColumns(t *testing.T) {
+	var objects []string
+	for i := range maxColumns + 10 {
+		objects = append(objects, fmt.Sprintf(`{"k%02d":"v"}`, i))
+	}
+	h := mustHandler(t, hostOf(receivedOf("p", "wide", "2026-12-01T00:00:05Z"),
+		recordOf("p", "wide", `{"list":[`+strings.Join(objects, ",")+`]}`)))
+
+	page := get(t, h, "/hosts/"+hostA)
+
+	mustHave(t, page, "<th>k49</th>", "Only the first 50 of 60 columns are shown.")
+	if strings.Contains(page, "<th>k50</th>") || strings.Count(page, "<td>v</td>") != 50 {
+		t.Errorf("page shows more than %d columns of a table of 60", maxColumns)
 	}
 }
