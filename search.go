@@ -221,21 +221,19 @@ func (a asked) nothing() nothingView {
 // search. A page of every host there is is one nobody reads.
 const maxHosts = 500
 
-// viewNames is the hosts found by their name, which come ordered by it: a
-// row for each name, with how many hosts have it. Every name is a hit:
-// it is what matched.
+// viewNames is the hosts found by their name, a row each, which leads to
+// the host as every row of one host does. Not a row for each name with
+// how many hosts have it: the hosts of a name would have to be counted
+// here, from the hosts a page was sent, which are not all of them. Two
+// hosts of one name, as a reinstalled host leaves, are two rows told
+// apart by their machine_id.
 func viewNames(named []hostSummary) groupView {
-	v := groupView{Name: "host names", Columns: []string{"host"}}
+	v := groupView{Name: "host names", Count: counted(len(named), "row"), Columns: []string{"host", "machine_id"}}
 	for _, h := range named {
-		last := len(v.Rows) - 1
-		if last >= 0 && v.Rows[last].URL == namedURL(h.Host) {
-			v.Rows[last].Hosts++
-			continue
-		}
 		name := cellView{Classes: []string{classHit}, Value: valueView{Texts: []string{h.Host}}}
-		v.Rows = append(v.Rows, rowView{Hosts: 1, URL: namedURL(h.Host), Cells: []cellView{name}})
+		id := cellView{Value: valueView{Texts: []string{h.MachineID}}}
+		v.Rows = append(v.Rows, rowView{Hosts: 1, URL: hostURL(h.MachineID), Cells: []cellView{name, id}})
 	}
-	v.Count = counted(len(v.Rows), "row")
 	return v
 }
 
@@ -269,7 +267,7 @@ func (inv inventory) searchAll(ctx context.Context, a asked) (searchResult, []ho
 	if err != nil {
 		return res, nil, err
 	}
-	named, err := inv.firstHostsNamed(ctx, a.Q, a.Match, maxHosts+1)
+	named, err := inv.hostsNamed(ctx, a.Q, a.Match, maxHosts+1)
 	return res, named, err
 }
 

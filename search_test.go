@@ -97,24 +97,19 @@ func TestSearchPageOfNothingFoundLeadsToWhatStartsWithTheValue(t *testing.T) {
 }
 
 func TestHostNamesAreATableOfRowsThatCountHostsAsEveryOtherResult(t *testing.T) {
+	reinstalled := strings.Replace(hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)), hostA, hostB, 1)
 	h := mustHandler(t, map[string]string{
-		"/api/search?q=web-&match=prefix": `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=web-&limit=501&match=prefix": `[` + hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `,` +
-			hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `,` + hostJSON("web-tokyo-002", hoursAgo(1), hoursAgo(1)) + `]`,
+		"/api/search?q=web-&match=prefix":             `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=web-&limit=501&match=prefix": `[` + hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `,` + reinstalled + `]`,
 	})
 
 	page := get(t, h, "/?q=web-&match=prefix")
 
-	for _, want := range []string{
+	mustHave(t, page,
 		`<h2>host names <span class="muted">2 rows</span></h2>`,
-		`<thead><tr><th class="num">Hosts</th><th>host</th></tr></thead>`,
-		`<tr><td class="num"><a href="/named?host=web-tokyo-001">2</a></td><td class="hit">web-tokyo-001</td></tr>`,
-		`<tr><td class="num"><a href="/named?host=web-tokyo-002">1</a></td><td class="hit">web-tokyo-002</td></tr>`,
-	} {
-		if !strings.Contains(page, want) {
-			t.Errorf("page of the hosts named web-... is without %s:\n%s", want, page)
-		}
-	}
+		`<thead><tr><th class="num">Hosts</th><th>host</th><th>machine_id</th></tr></thead>`,
+		`<tr><td class="num"><a href="/hosts/`+hostA+`">1</a></td><td class="hit">web-tokyo-001</td><td>`+hostA+`</td></tr>`,
+		`<tr><td class="num"><a href="/hosts/`+hostB+`">1</a></td><td class="hit">web-tokyo-001</td><td>`+hostB+`</td></tr>`)
 }
 
 func TestSearchPageShowsATableForEachProducerAndKind(t *testing.T) {

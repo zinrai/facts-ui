@@ -9,7 +9,7 @@
     </select>
     <button>Search</button>
   </form>
-  <p class="muted">Searches the names of the hosts and every value they sent, of every producer and kind. Hosts that sent the same thing are counted on one row. A count of 1 leads to that host, a larger one to the hosts as CSV.</p>
+  <p class="muted">Searches the names of the hosts and every value they sent, of every producer and kind. Hosts that sent the same thing are counted on one row; a host found by its name is a row. A count of 1 leads to that host, a larger one to the hosts as CSV.</p>
 
   {{- range .Notes}}
   <p class="note">{{.}}</p>

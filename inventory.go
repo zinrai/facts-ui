@@ -123,18 +123,12 @@ func (inv inventory) hostsBehind(ctx context.Context, before time.Time, n int) (
 	return hosts, err
 }
 
-// firstHostsNamed is the first n hosts of a name, by name: a page that
-// shows only so many asks the inventory for no more.
-func (inv inventory) firstHostsNamed(ctx context.Context, name, match string, n int) ([]hostSummary, error) {
+// hostsNamed is the first n hosts of a name, by name. Not all of them:
+// a page shows only so many, and the rest would be read for nothing.
+func (inv inventory) hostsNamed(ctx context.Context, name, match string, n int) ([]hostSummary, error) {
 	var hosts []hostSummary
 	q := url.Values{"host": {name}, "match": {match}, "limit": {strconv.Itoa(n)}}
 	err := inv.getJSON(ctx, "/api/hosts?"+q.Encode(), &hosts)
-	return hosts, err
-}
-
-func (inv inventory) hostsNamed(ctx context.Context, name, match string) ([]hostSummary, error) {
-	var hosts []hostSummary
-	err := inv.getJSON(ctx, "/api/hosts?"+matchQuery("host", name, match), &hosts)
 	return hosts, err
 }
 

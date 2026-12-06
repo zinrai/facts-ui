@@ -48,23 +48,24 @@ serial. It looks for hosts by their name and by every string value they
 sent, equal to what is typed or starting with it (`linux-image-` finds
 every kernel package).
 
-The result is a table per producer and kind, and one of the host names
-that matched; all read alike. Each row is an object the hosts sent,
-whole, such as one package at one version, or a name, with how many
-hosts sent the identical one. The cell that matched is marked and comes
-first. The count leads to the hosts: a count of 1 to the page of that
-host, a larger one to a CSV of them, `host,machine_id` whatever was
-searched for. There is no page of a row's hosts: a row may have every
-host there is.
+The result is a table per producer and kind, and one of the hosts whose
+name matched; all read alike. Each row is an object the hosts sent,
+whole, such as one package at one version, with how many hosts sent the
+identical one, or a host found by its name. The cell that matched is
+marked and comes first. The count leads to the hosts: a count of 1 to
+the page of that host, a larger one to a CSV of them, `host,machine_id`
+whatever was searched for. There is no page of a row's hosts: a row may
+have every host there is.
 
 Nothing is counted by what a kind's data means. Servers of one model
 differ in their serial, so the search for a model finds them a row each,
 500 at most, and does not count them: that is for a tool that knows the
 kind.
 
-Hosts found by their name are shown the same way, 500 hosts at most, and
-no more are asked of the inventory. Every host of a name is what its
-`/api/hosts` gives a tool.
+Hosts found by their name are a row each, 500 at most, with their
+`machine_id`: two hosts of one name, as a reinstalled host leaves, are
+two rows. Every host of a name is what the inventory's `/api/hosts` gives
+a tool.
 
 The inventory serves only so many searches by the start of a value, and
 lists of hosts, at once. When it is busy with them the page says so, and
@@ -73,7 +74,6 @@ searching again shortly is all there is to do.
 - `/?q=VALUE[&match=prefix]`: the search.
 - `/found?row=URL`: where the count of a search row leads, as the search
   links to it: the page of the one host, or the CSV of several.
-- `/named?host=NAME`: the same for the count of a host name.
 - `/stale`: the hosts with a record generated over a week ago, the oldest
   first: those that send no more, and those that still send but have a
   producer whose record is old, 500 hosts at most. Times are coloured

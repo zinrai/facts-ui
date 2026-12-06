@@ -23,8 +23,5 @@ func newHandler(inv inventory) http.Handler {
 	mux.HandleFunc("GET /found", func(w http.ResponseWriter, r *http.Request) {
 		foundHosts(w, r, inv)
 	})
-	mux.HandleFunc("GET /named", func(w http.ResponseWriter, r *http.Request) {
-		namedHosts(w, r, inv)
-	})
 	return mux
 }
