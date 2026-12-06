@@ -1,9 +1,9 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"net/http"
-	"slices"
 	"time"
 )
 
@@ -22,38 +22,34 @@ const (
 
 // stalePage is the hosts with a stale record. Those that send no more are
 // apart from those that still send: for the first the host or what sends
-// its records is to be looked at, for the others one producer. No count
-// of all the stale hosts, nor of all the hosts to set them against: the
-// inventory would have to send every host for it, and most of all when
-// every host is stale. More tells that there are more than are listed.
+// its records is to be looked at, for the others one producer. Each is
+// asked for by itself, one host more than a page lists to know of more:
+// hosts with a producer that fails for long must not push the hosts
+// that are gone off the page. No count of all the stale hosts, nor of
+// all the hosts to set them against: the inventory would have to send
+// every host for it, and most of all when every host is stale.
 type stalePage struct {
 	Silent []hostSummary
 	Old    []hostSummary
-	More   bool
 }
 
-// newStalePage sets apart, of the hosts with a record generated before a
-// time, those that sent nothing since from those that still send. The
-// inventory picked the hosts and put the oldest record first; one more
-// than a page lists was asked for, to know of more.
-func newStalePage(hosts []hostSummary, before time.Time) stalePage {
-	var p stalePage
-	if len(hosts) > maxHosts {
-		p.More, hosts = true, hosts[:maxHosts]
+func (inv inventory) stalePage(ctx context.Context, since time.Time) (stalePage, error) {
+	silent, err := inv.hostsSilent(ctx, since, maxHosts+1)
+	if err != nil {
+		return stalePage{}, err
 	}
-	for _, h := range hosts {
-		if h.LastReceivedAt.Before(before) {
-			p.Silent = append(p.Silent, h)
-			continue
-		}
-		p.Old = append(p.Old, h)
+	old, err := inv.hostsBehind(ctx, since, maxHosts+1)
+	return stalePage{Silent: silent, Old: old}, err
+}
+
+// listed is the hosts a page lists of those it was sent, with a note
+// when it was sent more. So many are not each a matter of its own: what
+// they share is to be looked at, which a longer list would not show.
+func listed(hosts []hostSummary, note string) ([]hostSummary, []string) {
+	if len(hosts) <= maxHosts {
+		return hosts, nil
 	}
-	// By when they last sent, not by their oldest record: a host that
-	// stopped last week with a producer broken for a year stopped last week.
-	slices.SortStableFunc(p.Silent, func(a, b hostSummary) int {
-		return a.LastReceivedAt.Compare(b.LastReceivedAt)
-	})
-	return p
+	return hosts[:maxHosts], []string{note}
 }
 
 // ageClasses is the class that colours a time by how long ago it is, or
@@ -83,6 +79,7 @@ type staleView struct {
 
 type silentView struct {
 	Count string
+	Notes []string
 	Hosts []silentHost
 }
 
@@ -100,6 +97,7 @@ type silentHost struct {
 
 type oldView struct {
 	Count string
+	Notes []string
 	Hosts []oldHost
 }
 
@@ -117,18 +115,13 @@ func (p stalePage) view() staleView {
 	if len(p.Silent)+len(p.Old) == 0 {
 		return v
 	}
-	v.Summary = "Hosts with a record generated over a week ago, the oldest first."
+	v.Summary = "Hosts with a record generated over a week ago."
 	v.Legend = once
-	if p.More {
-		// So many are not each a matter of its own: what they share is
-		// to be looked at, which a longer list would not show.
-		v.Notes = []string{"Only the 500 hosts with the oldest records are shown."}
+	if silent, notes := listed(p.Silent, "Only the 500 hosts that sent longest ago are shown."); len(silent) > 0 {
+		v.Silent = []silentView{{Count: counted(len(silent), "row"), Notes: notes, Hosts: silentHosts(silent)}}
 	}
-	if len(p.Silent) > 0 {
-		v.Silent = []silentView{{Count: counted(len(p.Silent), "row"), Hosts: silentHosts(p.Silent)}}
-	}
-	if len(p.Old) > 0 {
-		v.Old = []oldView{{Count: counted(len(p.Old), "row"), Hosts: oldHosts(p.Old)}}
+	if old, notes := listed(p.Old, "Only the 500 hosts with the oldest records are shown."); len(old) > 0 {
+		v.Old = []oldView{{Count: counted(len(old), "row"), Notes: notes, Hosts: oldHosts(old)}}
 	}
 	return v
 }
@@ -154,8 +147,7 @@ func oldHosts(hosts []hostSummary) []oldHost {
 }
 
 func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
-	before := time.Now().Add(-staleAfter)
-	hosts, err := inv.hostsBehind(r.Context(), before, maxHosts+1)
+	p, err := inv.stalePage(r.Context(), time.Now().Add(-staleAfter))
 	if errors.Is(err, errBusy) {
 		// The page, as the search answers when the inventory is busy: it
 		// is reached from every page, and tells what to do.
@@ -166,5 +158,5 @@ func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 		inventoryError(w, "listing hosts", err)
 		return
 	}
-	render(w, "stale.html", newStalePage(hosts, before).view())
+	render(w, "stale.html", p.view())
 }

@@ -14,7 +14,10 @@
   {{- range .Silent}}
   <section class="group">
     <h2>Hosts that send no more <span class="muted">&middot; {{.Count}}</span></h2>
-    <p class="muted">Nothing has arrived from these for over a week: the host, or what sends its records, has stopped.</p>
+    <p class="muted">Nothing has arrived from these for over a week, the longest silent first: the host, or what sends its records, has stopped.</p>
+    {{- range .Notes}}
+    <p class="note">{{.}}</p>
+    {{- end}}
     <div class="scroll"><table class="rows">
       <thead><tr><th>Host</th><th>Last received</th><th class="num">Records</th><th>Machine ID</th></tr></thead>
       <tbody>
@@ -29,7 +32,10 @@
   {{- range .Old}}
   <section class="group">
     <h2>Old records of hosts that still send <span class="muted">&middot; {{.Count}}</span></h2>
-    <p class="muted">The host sends, but its oldest record was generated over a week ago: the producer runs no more when received is recent, the record is sent no more when it is not. The host's page has its other records.</p>
+    <p class="muted">The host sends, but its oldest record was generated over a week ago, the oldest first: the producer runs no more when received is recent, the record is sent no more when it is not. The host's page has its other records.</p>
+    {{- range .Notes}}
+    <p class="note">{{.}}</p>
+    {{- end}}
     <div class="scroll"><table class="rows">
       <thead><tr><th>Host</th><th>Kind</th><th>Producer</th><th>Generated</th><th>Received</th><th>Machine ID</th></tr></thead>
       <tbody>

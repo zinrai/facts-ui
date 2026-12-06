@@ -113,13 +113,25 @@ func (inv inventory) search(ctx context.Context, q, match string) (searchResult,
 	return res, err
 }
 
-// hostsBehind is the first n hosts with a record generated before a time,
-// those with the record generated longest ago first. The inventory picks
-// and orders them, not the page: a page that did would have to be sent
-// every host.
-func (inv inventory) hostsBehind(ctx context.Context, before time.Time, n int) ([]hostSummary, error) {
+// hostsSilent is the first n hosts that sent nothing since a time, the
+// one that sent longest ago first.
+func (inv inventory) hostsSilent(ctx context.Context, since time.Time, n int) ([]hostSummary, error) {
 	var hosts []hostSummary
-	q := url.Values{"oldest_before": {before.UTC().Format(time.RFC3339)}, "limit": {strconv.Itoa(n)}}
+	q := url.Values{"received_before": {since.UTC().Format(time.RFC3339)}, "limit": {strconv.Itoa(n)}}
+	err := inv.getJSON(ctx, "/api/hosts?"+q.Encode(), &hosts)
+	return hosts, err
+}
+
+// hostsBehind is the first n hosts that sent since a time and have a
+// record generated before it, those with the record generated longest
+// ago first. The inventory picks and orders them, as it does the silent
+// ones, not the page: a page that did would have to be sent every host,
+// and one that set the two apart in what it was sent would show no
+// silent host among many that are behind.
+func (inv inventory) hostsBehind(ctx context.Context, since time.Time, n int) ([]hostSummary, error) {
+	var hosts []hostSummary
+	at := since.UTC().Format(time.RFC3339)
+	q := url.Values{"oldest_before": {at}, "received_since": {at}, "limit": {strconv.Itoa(n)}}
 	err := inv.getJSON(ctx, "/api/hosts?"+q.Encode(), &hosts)
 	return hosts, err
 }

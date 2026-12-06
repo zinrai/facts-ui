@@ -55,9 +55,11 @@ func mustHandler(t *testing.T, answers map[string]string) http.Handler {
 // timeless is a query with how long ago, in whole hours, for a time of the
 // moment it was asked at, which no test can name.
 func timeless(q url.Values) url.Values {
-	at, err := time.Parse(time.RFC3339, q.Get("oldest_before"))
-	if err == nil {
-		q.Set("oldest_before", time.Since(at).Truncate(time.Hour).String())
+	for _, name := range []string{"oldest_before", "received_before", "received_since"} {
+		at, err := time.Parse(time.RFC3339, q.Get(name))
+		if err == nil {
+			q.Set(name, time.Since(at).Truncate(time.Hour).String())
+		}
 	}
 	return q
 }

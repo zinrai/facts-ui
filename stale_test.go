@@ -9,69 +9,76 @@ import (
 	"time"
 )
 
-func TestStalePageAsksForTheHostsWithARecordGeneratedOverAWeekAgo(t *testing.T) {
-	h := mustHandler(t, map[string]string{"/api/hosts?limit=501&oldest_before=168h0m0s": `[` + hostJSON("gone-001", hoursAgo(240), hoursAgo(240)) + `]`})
+// The inventory's lists of the stale hosts, as the page asks for them:
+// those that sent nothing for a week, and those that sent since and have
+// a record generated over a week ago.
+const (
+	silentHosts501 = "/api/hosts?limit=501&received_before=168h0m0s"
+	oldHosts501    = "/api/hosts?limit=501&oldest_before=168h0m0s&received_since=168h0m0s"
+)
 
-	page := get(t, h, "/stale")
-
-	if !strings.Contains(page, "gone-001") || !strings.Contains(page, "&middot; 1 row</span>") || strings.Contains(page, "Only the 500") {
-		t.Errorf("page does not show the host the inventory has as a week behind, as 1 row and all there is:\n%s", page)
+// hostsJSON is n hosts named PREFIX-0000 and so on, as the inventory lists
+// them.
+func hostsJSON(prefix string, n int, received, oldest time.Time) string {
+	var hosts []string
+	for i := range n {
+		hosts = append(hosts, hostJSON(fmt.Sprintf("%s-%04d", prefix, i), received, oldest))
 	}
+	return "[" + strings.Join(hosts, ",") + "]"
 }
 
-func TestStaleHostsBeyondThoseAPageListsAreLeftOutAndThePageSaysSo(t *testing.T) {
-	var hosts []hostSummary
-	for i := range maxHosts + 1 {
-		hosts = append(hosts, summary(fmt.Sprintf("gone-%04d", i), hoursAgo(240), hoursAgo(240)))
-	}
-
-	more, all := newStalePage(hosts, hoursAgo(7*24)), newStalePage(hosts[:maxHosts], hoursAgo(7*24))
-
-	if len(more.Silent) != maxHosts || more.Silent[maxHosts-1].Host != "gone-0499" || len(more.view().Notes) != 1 {
-		t.Errorf("page of 501 stale hosts lists %d and notes %q, want the first 500 and that more are left out", len(more.Silent), more.view().Notes)
-	}
-	if len(all.Silent) != maxHosts || len(all.view().Notes) != 0 {
-		t.Errorf("page of 500 stale hosts lists %d and notes %q, want them all and no note", len(all.Silent), all.view().Notes)
-	}
-}
-
-func TestStalePageListsHostsThatStillSendApartWithTheirOldRecord(t *testing.T) {
-	h := mustHandler(t, map[string]string{"/api/hosts?limit=501&oldest_before=168h0m0s": `[` +
-		hostJSON("gone-001", hoursAgo(240), hoursAgo(240)) + `,` + hostJSON("sends-001", hoursAgo(1), hoursAgo(240)) + `]`})
+func TestStalePageListsTheHostsThatSendNoMoreApartFromThoseWithAnOldRecord(t *testing.T) {
+	h := mustHandler(t, map[string]string{
+		silentHosts501: hostsJSON("gone", 1, hoursAgo(240), hoursAgo(240)),
+		oldHosts501:    hostsJSON("sends", 1, hoursAgo(1), hoursAgo(240)),
+	})
 
 	page := get(t, h, "/stale")
 
 	silent, old := strings.Index(page, "Hosts that send no more"), strings.Index(page, "Old records of hosts that still send")
-	if silent < 0 || old < silent || strings.Index(page, "gone-001") > old || strings.Index(page, "sends-001") < old {
-		t.Fatalf("page does not list gone-001 as sending no more and sends-001 after it, as still sending:\n%s", page)
+	if silent < 0 || old < silent || strings.Index(page, "gone-0000") > old || strings.Index(page, "sends-0000") < old {
+		t.Fatalf("page does not list gone-0000 as sending no more and sends-0000 after it, as still sending:\n%s", page)
 	}
 	mustHave(t, page[old:], `<td>dpkg</td><td>hostfacts-dpkg</td><td class="old-week">`)
-}
-
-func TestStalePageTellsThatTheInventoryIsBusy(t *testing.T) {
-	h := mustHandler(t, map[string]string{"/api/hosts?limit=501&oldest_before=168h0m0s": "busy"})
-
-	mustHave(t, get(t, h, "/stale"), "Try again shortly", `<a href="/"`)
-}
-
-func TestAHostThatStillSendsIsListedWithItsOldRecordNotAsSilent(t *testing.T) {
-	hosts := []hostSummary{summary("gone-001", hoursAgo(240), hoursAgo(240)), summary("sends-001", hoursAgo(1), hoursAgo(240))}
-
-	p := newStalePage(hosts, hoursAgo(7*24))
-
-	if len(p.Silent) != 1 || p.Silent[0].Host != "gone-001" || len(p.Old) != 1 || p.Old[0].Host != "sends-001" {
-		t.Errorf("silent = %+v, old = %+v, want gone-001 silent and sends-001 with an old record", p.Silent, p.Old)
+	if strings.Count(page, "&middot; 1 row</span>") != 2 || strings.Contains(page, "Only the 500") {
+		t.Errorf("page does not show each list as 1 row and all there is:\n%s", page)
 	}
 }
 
-func TestSilentHostsAreListedByWhenTheyLastSent(t *testing.T) {
-	// The inventory's order: by the oldest record, which lost-001's is.
-	hosts := []hostSummary{summary("lost-001", hoursAgo(200), hoursAgo(9000)), summary("gone-001", hoursAgo(720), hoursAgo(720))}
+func TestHostsWithAnOldRecordBeyondThoseAPageListsLeaveTheSilentOnesListed(t *testing.T) {
+	h := mustHandler(t, map[string]string{
+		silentHosts501: hostsJSON("gone", maxHosts, hoursAgo(240), hoursAgo(240)),
+		oldHosts501:    hostsJSON("sends", maxHosts+1, hoursAgo(1), hoursAgo(240)),
+	})
 
-	p := newStalePage(hosts, hoursAgo(7*24))
+	page := get(t, h, "/stale")
 
-	if len(p.Silent) != 2 || p.Silent[0].Host != "gone-001" {
-		t.Errorf("silent = %+v, want gone-001, which sent last 30 days ago, before lost-001, 8 days ago", p.Silent)
+	mustHave(t, page, "gone-0499", "sends-0499", "Only the 500 hosts with the oldest records are shown.")
+	if strings.Contains(page, "sends-0500") || strings.Contains(page, "sent longest ago are shown") {
+		t.Errorf("page lists the 501st host with an old record, or says that silent hosts are left out when all 500 are listed")
+	}
+}
+
+func TestSilentHostsBeyondThoseAPageListsAreLeftOutAndThePageSaysSo(t *testing.T) {
+	h := mustHandler(t, map[string]string{
+		silentHosts501: hostsJSON("gone", maxHosts+1, hoursAgo(240), hoursAgo(240)),
+		oldHosts501:    `[]`,
+	})
+
+	page := get(t, h, "/stale")
+
+	mustHave(t, page, "gone-0499", "Only the 500 hosts that sent longest ago are shown.")
+	if strings.Contains(page, "gone-0500") {
+		t.Errorf("page lists the 501st silent host")
+	}
+}
+
+func TestStalePageTellsThatTheInventoryIsBusyWithEitherList(t *testing.T) {
+	for _, busy := range []string{silentHosts501, oldHosts501} {
+		answers := map[string]string{silentHosts501: `[]`, oldHosts501: `[]`}
+		answers[busy] = "busy"
+
+		mustHave(t, get(t, mustHandler(t, answers), "/stale"), "Try again shortly", `<a href="/"`)
 	}
 }
 
