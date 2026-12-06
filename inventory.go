@@ -152,7 +152,7 @@ func (inv inventory) found(ctx context.Context, row string) (found, error) {
 }
 
 func (inv inventory) records(ctx context.Context, machineID string) ([]record, error) {
-	body, err := inv.recordLines(ctx, machineID)
+	body, err := inv.get(ctx, "/api/records?machine_id="+url.QueryEscape(machineID))
 	if err != nil {
 		return nil, err
 	}
@@ -167,12 +167,6 @@ func (inv inventory) records(ctx context.Context, machineID string) ([]record, e
 		records = append(records, r)
 	}
 	return records, nil
-}
-
-// recordLines is the records of a host as the inventory sends them, for the
-// caller to close.
-func (inv inventory) recordLines(ctx context.Context, machineID string) (io.ReadCloser, error) {
-	return inv.get(ctx, "/api/records?machine_id="+url.QueryEscape(machineID))
 }
 
 func (inv inventory) getJSON(ctx context.Context, path string, v any) error {

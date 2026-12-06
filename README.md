@@ -80,8 +80,8 @@ searching again shortly is all there is to do.
   over a week and over 30 days. A week, as hosts that send daily miss a run or two without
   anything being wrong; it is not where to learn of a failure the same
   day.
-- `/hosts/MACHINE_ID`: the latest records of a host; `?format=jsonl` for
-  the records as the host sent them.
+- `/hosts/MACHINE_ID`: the latest records of a host. The records as the
+  host sent them are what the inventory's `/api/records` gives a tool.
 
 A page answers 502 when the inventory cannot be read.
 
