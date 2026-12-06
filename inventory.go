@@ -37,18 +37,16 @@ func newInventory(given string) (inventory, error) {
 }
 
 type hostSummary struct {
-	MachineID       string     `json:"machine_id"`
-	Host            string     `json:"host"`
-	LastGeneratedAt time.Time  `json:"last_generated_at"`
-	LastReceivedAt  time.Time  `json:"last_received_at"`
-	Records         int        `json:"records"`
-	OldestRecord    recordTime `json:"oldest_record"`
+	MachineID      string     `json:"machine_id"`
+	Host           string     `json:"host"`
+	LastReceivedAt time.Time  `json:"last_received_at"`
+	Records        int        `json:"records"`
+	OldestRecord   recordTime `json:"oldest_record"`
 }
 
 type hostDetail struct {
-	MachineID string       `json:"machine_id"`
-	Host      string       `json:"host"`
-	Records   []recordTime `json:"records"`
+	Host    string       `json:"host"`
+	Records []recordTime `json:"records"`
 }
 
 type recordTime struct {
@@ -61,8 +59,6 @@ type recordTime struct {
 type record struct {
 	Kind            string    `json:"kind"`
 	KindVersion     int       `json:"kind_version"`
-	Host            string    `json:"host"`
-	MachineID       string    `json:"machine_id"`
 	GeneratedAt     time.Time `json:"generated_at"`
 	Producer        string    `json:"producer"`
 	ProducerVersion string    `json:"producer_version"`
@@ -113,17 +109,9 @@ func (e refusedError) Error() string {
 	return string(e)
 }
 
-// matchQuery is a value and how to match it as the inventory takes them.
-func matchQuery(name, value, match string) string {
-	v := url.Values{}
-	v.Set(name, value)
-	v.Set("match", match)
-	return v.Encode()
-}
-
 func (inv inventory) search(ctx context.Context, q, match string) (searchResult, error) {
 	var res searchResult
-	err := inv.getJSON(ctx, "/api/search?"+matchQuery("q", q, match), &res)
+	err := inv.getJSON(ctx, "/api/search?"+url.Values{"q": {q}, "match": {match}}.Encode(), &res)
 	return res, err
 }
 

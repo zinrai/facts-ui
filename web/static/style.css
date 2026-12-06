@@ -43,7 +43,7 @@ main { max-width: 80rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
 
 a { color: var(--link); text-decoration: none; }
 a:hover { text-decoration: underline; }
-code, pre, td, .kv th { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+code, td, .kv th { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .muted { color: var(--muted); }
 
 nav.top {

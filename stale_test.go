@@ -90,7 +90,7 @@ func hoursAgo(hours int) time.Time {
 // summary is a host that last sent at received and whose oldest record was
 // generated at oldest.
 func summary(host string, received, oldest time.Time) hostSummary {
-	return hostSummary{MachineID: hostA, Host: host, LastGeneratedAt: received, LastReceivedAt: received, Records: 2,
+	return hostSummary{MachineID: hostA, Host: host, LastReceivedAt: received, Records: 2,
 		OldestRecord: recordTime{Producer: "hostfacts-dpkg", Kind: "dpkg", GeneratedAt: oldest, ReceivedAt: received}}
 }
 
