@@ -52,8 +52,6 @@ func run() error {
 	})
 }
 
-// serve runs until SIGINT or SIGTERM, then lets the requests in flight
-// finish.
 func serve(server *http.Server) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

@@ -82,8 +82,7 @@ type searchRow struct {
 }
 
 // found is the hosts of a search row. Of what the inventory answers, only
-// what names a host: the row itself is on the search page, and what a
-// host has of its own on the host's.
+// the hosts: the row itself is on the search page.
 type found struct {
 	Hosts []foundHost `json:"hosts"`
 }
@@ -95,9 +94,8 @@ type foundHost struct {
 
 var errNotFound = errors.New("not found")
 
-// errBusy is the inventory serving as many requests that read much as it
-// serves at once. Nothing is wrong with the request, and it may be made
-// again.
+// errBusy is the inventory answering 503: nothing is wrong with the
+// request, and it may be made again.
 var errBusy = errors.New("the inventory is busy")
 
 // refusedError is what the inventory said when it refused a request. It is
@@ -117,8 +115,8 @@ func (inv inventory) search(ctx context.Context, q, match string) (searchResult,
 
 // hostsBehind is the first n hosts with a record generated before a time,
 // those with the record generated longest ago first. The inventory picks
-// and orders them, not the page: it has the index, and the hosts that are
-// behind are few among those it would otherwise send.
+// and orders them, not the page: a page that did would have to be sent
+// every host.
 func (inv inventory) hostsBehind(ctx context.Context, before time.Time, n int) ([]hostSummary, error) {
 	var hosts []hostSummary
 	q := url.Values{"oldest_before": {before.UTC().Format(time.RFC3339)}, "limit": {strconv.Itoa(n)}}
@@ -141,7 +139,6 @@ func (inv inventory) host(ctx context.Context, machineID string) (hostDetail, er
 	return h, err
 }
 
-// found follows a search row's URL as the inventory gave it.
 func (inv inventory) found(ctx context.Context, row string) (found, error) {
 	var f found
 	err := inv.getJSON(ctx, row, &f)
@@ -178,8 +175,9 @@ func (inv inventory) getJSON(ctx context.Context, path string, v any) error {
 	return nil
 }
 
-// get returns the body of a 200. Anything else is an error that names the
-// path and what the inventory said.
+// get returns the body of a 200, for the caller to close. What else the
+// inventory answers is told apart here, once, so that every page tells a
+// person the same of it: not found, busy, refused, or failed.
 func (inv inventory) get(ctx context.Context, path string) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inv.base+path, nil)
 	if err != nil {

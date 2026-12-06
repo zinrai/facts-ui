@@ -21,10 +21,8 @@
 </html>
 {{- end}}
 
-{{/* A time as "3 hours ago", with the exact time on hover. */}}
 {{define "when"}}<time datetime="{{.ISO}}" title="{{.ISO}}">{{.Ago}}</time>{{end}}
 
-{{/* A cell with a time, coloured by how long ago it is. */}}
 {{define "aged"}}<td{{range .Classes}} class="{{.}}"{{end}}>{{template "when" .}}</td>{{end}}
 
 {{/* Any value of a record's data. Of its parts all but one are empty. */}}

@@ -23,7 +23,7 @@ const (
 // stalePage is the hosts with a stale record. Those that send no more are
 // apart from those that still send: for the first the host or what sends
 // its records is to be looked at, for the others one producer. No count
-// of the stale hosts, nor of all the hosts to set them against: the
+// of all the stale hosts, nor of all the hosts to set them against: the
 // inventory would have to send every host for it, and most of all when
 // every host is stale. More tells that there are more than are listed.
 type stalePage struct {
@@ -86,7 +86,6 @@ type silentView struct {
 	Hosts []silentHost
 }
 
-// hostLink is a host by its name, leading to its page.
 type hostLink struct {
 	URL  string
 	Host string

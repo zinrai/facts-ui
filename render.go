@@ -133,7 +133,6 @@ func ago(n int, unit string) string {
 	return counted(n, unit) + " ago"
 }
 
-// counted is a number of things, as "1 row" or "3 rows".
 func counted(n int, thing string) string {
 	if n == 1 {
 		return "1 " + thing

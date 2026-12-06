@@ -6,7 +6,6 @@ import (
 	"net/url"
 )
 
-// hostView is the page of a host as its template fills it in.
 type hostView struct {
 	frame
 	Host      string

@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// asked is what was typed into the search: a value, and how the values of
-// the hosts are to match it.
 type asked struct {
 	Q     string
 	Match string
@@ -66,7 +64,7 @@ func (a asked) anyMarked(items []node) bool {
 
 // searchGroup is the rows of one producer and kind, shown as one table
 // whose columns are the keys of all its objects: a kind may hold objects of
-// several shapes, as hostfacts' net holds interfaces and addresses.
+// several shapes.
 type searchGroup struct {
 	Producer string
 	Kind     string
@@ -135,7 +133,6 @@ func (a asked) columnHit(column string, rows []searchRow) bool {
 	return false
 }
 
-// searchView is the search page as its template fills it in.
 type searchView struct {
 	frame
 	Q       string
@@ -183,13 +180,11 @@ type rowView struct {
 	Cells []cellView
 }
 
-// cellView is a cell with the class that sets it apart, if any.
 type cellView struct {
 	Classes []string
 	Value   valueView
 }
 
-// classHit is the class of a cell that holds the value searched for.
 const classHit = "hit"
 
 // newSearchView is the page before anything was searched for, or when the
@@ -202,7 +197,6 @@ func newSearchView(a asked) searchView {
 	return v
 }
 
-// found fills in what the inventory found.
 func (v searchView) found(a asked, res searchResult, named []hostSummary) searchView {
 	v.Title = a.Q
 	// One host more than a page shows was asked for, to know of more.
@@ -279,7 +273,6 @@ func (a asked) viewCell(r searchRow, column string) cellView {
 	return cellView{Value: viewValue(value)}
 }
 
-// searchAll searches the values of the hosts and their names.
 func (inv inventory) searchAll(ctx context.Context, a asked) (searchResult, []hostSummary, error) {
 	res, err := inv.search(ctx, a.Q, a.Match)
 	if err != nil {
