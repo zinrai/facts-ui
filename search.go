@@ -189,9 +189,9 @@ func newSearchView(a asked) searchView {
 func (v searchView) found(a asked, res searchResult, named []hostSummary) searchView {
 	v.Title = a.Q
 	// One host more than a page shows was asked for, to know of more.
-	more := len(named) > maxNames
+	more := len(named) > maxHosts
 	if more {
-		named = named[:maxNames]
+		named = named[:maxHosts]
 	}
 	if res.Truncated || more {
 		v.Notes = append(v.Notes, "Only the first 500 rows are shown. Narrow the search.")
@@ -216,10 +216,10 @@ func (a asked) nothing() nothingView {
 	return n
 }
 
-// maxNames is how many hosts found by their name a page shows, as many
-// as the rows the inventory gives a search: a page of every host whose
-// name starts alike is one nobody reads.
-const maxNames = 500
+// maxHosts is how many hosts a page lists, those found by their name and
+// those with a stale record: as many as the rows the inventory gives a
+// search. A page of every host there is is one nobody reads.
+const maxHosts = 500
 
 // viewNames is the hosts found by their name, which come ordered by it: a
 // row for each name, with how many hosts have it. Every name is a hit:
@@ -269,7 +269,7 @@ func (inv inventory) searchAll(ctx context.Context, a asked) (searchResult, []ho
 	if err != nil {
 		return res, nil, err
 	}
-	named, err := inv.firstHostsNamed(ctx, a.Q, a.Match, maxNames+1)
+	named, err := inv.firstHostsNamed(ctx, a.Q, a.Match, maxHosts+1)
 	return res, named, err
 }
 

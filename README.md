@@ -76,8 +76,8 @@ searching again shortly is all there is to do.
 - `/named?host=NAME`: the same for the count of a host name.
 - `/stale`: the hosts with a record generated over a week ago, the oldest
   first: those that send no more, and those that still send but have a
-  producer whose record is old. Times are coloured over a week and over
-  30 days. A week, as hosts that send daily miss a run or two without
+  producer whose record is old, 500 hosts at most. Times are coloured
+  over a week and over 30 days. A week, as hosts that send daily miss a run or two without
   anything being wrong; it is not where to learn of a failure the same
   day.
 - `/hosts/MACHINE_ID`: the latest records of a host; `?format=jsonl` for

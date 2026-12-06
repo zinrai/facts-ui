@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -23,18 +22,24 @@ const (
 // stalePage is the hosts with a stale record. Those that send no more are
 // apart from those that still send: for the first the host or what sends
 // its records is to be looked at, for the others one producer. No count
-// of all the hosts to set them against: the inventory would have to send
-// every host for it.
+// of the stale hosts, nor of all the hosts to set them against: the
+// inventory would have to send every host for it, and most of all when
+// every host is stale. More tells that there are more than are listed.
 type stalePage struct {
 	Silent []hostSummary
 	Old    []hostSummary
+	More   bool
 }
 
 // newStalePage sets apart, of the hosts with a record generated before a
 // time, those that sent nothing since from those that still send. The
-// inventory picked the hosts and put the oldest record first.
+// inventory picked the hosts and put the oldest record first; one more
+// than a page lists was asked for, to know of more.
 func newStalePage(hosts []hostSummary, before time.Time) stalePage {
 	var p stalePage
+	if len(hosts) > maxHosts {
+		p.More, hosts = true, hosts[:maxHosts]
+	}
 	for _, h := range hosts {
 		if h.LastReceivedAt.Before(before) {
 			p.Silent = append(p.Silent, h)
@@ -69,13 +74,14 @@ func ageClasses(t time.Time) []string {
 type staleView struct {
 	frame
 	Summary string
+	Notes   []string
 	Legend  shown
 	Silent  []silentView
 	Old     []oldView
 }
 
 type silentView struct {
-	Count int
+	Count string
 	Hosts []silentHost
 }
 
@@ -93,7 +99,7 @@ type silentHost struct {
 }
 
 type oldView struct {
-	Count int
+	Count string
 	Hosts []oldHost
 }
 
@@ -108,17 +114,21 @@ type oldHost struct {
 
 func (p stalePage) view() staleView {
 	v := staleView{frame: newFrame("Stale records", staleURL), Summary: "No host has a record generated over a week ago."}
-	stale := len(p.Silent) + len(p.Old)
-	if stale == 0 {
+	if len(p.Silent)+len(p.Old) == 0 {
 		return v
 	}
-	v.Summary = fmt.Sprintf("Hosts with a record generated over a week ago: %d.", stale)
+	v.Summary = "Hosts with a record generated over a week ago, the oldest first."
 	v.Legend = once
+	if p.More {
+		// So many are not each a matter of its own: what they share is
+		// to be looked at, which a longer list would not show.
+		v.Notes = []string{"Only the 500 hosts with the oldest records are shown."}
+	}
 	if len(p.Silent) > 0 {
-		v.Silent = []silentView{{Count: len(p.Silent), Hosts: silentHosts(p.Silent)}}
+		v.Silent = []silentView{{Count: counted(len(p.Silent), "row"), Hosts: silentHosts(p.Silent)}}
 	}
 	if len(p.Old) > 0 {
-		v.Old = []oldView{{Count: len(p.Old), Hosts: oldHosts(p.Old)}}
+		v.Old = []oldView{{Count: counted(len(p.Old), "row"), Hosts: oldHosts(p.Old)}}
 	}
 	return v
 }
@@ -145,7 +155,7 @@ func oldHosts(hosts []hostSummary) []oldHost {
 
 func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 	before := time.Now().Add(-staleAfter)
-	hosts, err := inv.hostsBehind(r.Context(), before)
+	hosts, err := inv.hostsBehind(r.Context(), before, maxHosts+1)
 	if err != nil {
 		inventoryError(w, "listing hosts", err)
 		return

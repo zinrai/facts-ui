@@ -116,7 +116,7 @@ func TestHostNamesAreATableOfRowsThatCountHostsAsEveryOtherResult(t *testing.T) 
 
 func TestHostNamesBeyondTheRowsOfAPageAreLeftOutAndThePageSaysSo(t *testing.T) {
 	var hosts []string
-	for i := range maxNames + 1 {
+	for i := range maxHosts + 1 {
 		hosts = append(hosts, hostJSON(fmt.Sprintf("web-%04d", i), hoursAgo(1), hoursAgo(1)))
 	}
 	h := mustHandler(t, map[string]string{
@@ -138,7 +138,7 @@ func TestHostNamesBeyondTheRowsOfAPageAreLeftOutAndThePageSaysSo(t *testing.T) {
 
 func TestPageOfAsManyHostNamesAsItShowsDoesNotSayThatSomeAreLeftOut(t *testing.T) {
 	var hosts []string
-	for i := range maxNames {
+	for i := range maxHosts {
 		hosts = append(hosts, hostJSON(fmt.Sprintf("web-%04d", i), hoursAgo(1), hoursAgo(1)))
 	}
 	h := mustHandler(t, map[string]string{

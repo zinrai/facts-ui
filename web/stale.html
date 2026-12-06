@@ -4,6 +4,9 @@
     <h1>Stale records</h1>
     <p class="muted">{{.Summary}}</p>
   </header>
+  {{- range .Notes}}
+  <p class="note">{{.}}</p>
+  {{- end}}
   {{- range .Legend}}
   <p class="legend muted">Generated or received over <span class="old-week">a week</span> <span class="old-month">30 days</span> ago.</p>
   {{- end}}
