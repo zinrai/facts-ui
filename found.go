@@ -31,12 +31,12 @@ func foundHosts(w http.ResponseWriter, r *http.Request, inv inventory) {
 	}
 	f, err := inv.found(r.Context(), row)
 	if err != nil {
-		inventoryError(w, "reading hosts", err)
+		inventoryError(w, "reading the hosts of a row", err)
 		return
 	}
 	switch len(f.Hosts) {
 	case 0:
-		http.Error(w, "no host has this any more; search again", http.StatusNotFound)
+		http.Error(w, gone, http.StatusNotFound)
 	case 1:
 		http.Redirect(w, r, hostURL(f.Hosts[0].MachineID), http.StatusSeeOther)
 	default:

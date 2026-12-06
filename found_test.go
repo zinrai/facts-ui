@@ -69,3 +69,18 @@ func TestOnlyTheFoundOfARowIsFollowed(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatTheInventoryAnswersIsAnsweredAsItMeantIt(t *testing.T) {
+	const refused, gone, failed = "/api/found?object=", "/api/found?object=gone", "/api/found?object=failed"
+	h := mustHandler(t, map[string]string{refused: "refused: producer, kind and object are required", failed: "failed"})
+
+	if resp := ask(h, refused); resp.Code != http.StatusBadRequest || !strings.Contains(resp.Body.String(), "producer, kind and object are required") {
+		t.Errorf("row the inventory refused = %d %q, want 400 with what it said", resp.Code, resp.Body.String())
+	}
+	if resp := ask(h, gone); resp.Code != http.StatusNotFound {
+		t.Errorf("row the inventory has no more = %d, want 404", resp.Code)
+	}
+	if resp := ask(h, failed); resp.Code != http.StatusBadGateway {
+		t.Errorf("row the inventory failed to answer = %d, want 502", resp.Code)
+	}
+}

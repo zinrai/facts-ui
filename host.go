@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -37,17 +36,13 @@ func hostURL(machineID string) string {
 func hostPage(w http.ResponseWriter, r *http.Request, inv inventory) {
 	machineID := r.PathValue("machine_id")
 	h, err := inv.host(r.Context(), machineID)
-	if errors.Is(err, errNotFound) {
-		http.NotFound(w, r)
-		return
-	}
 	if err != nil {
-		inventoryError(w, "reading host "+machineID, err)
+		inventoryError(w, "reading a host", err)
 		return
 	}
 	records, err := inv.records(r.Context(), machineID)
 	if err != nil {
-		inventoryError(w, "reading host "+machineID, err)
+		inventoryError(w, "reading the records of a host", err)
 		return
 	}
 	render(w, "host.html", hostView{

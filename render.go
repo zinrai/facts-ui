@@ -77,17 +77,29 @@ func viewTime(t time.Time) timeView {
 // do.
 const busyNote = "The inventory is busy with as many searches and lists of this kind as it serves at once. Try again shortly."
 
-// inventoryError answers 502: the page is fine, and what it reads from is
-// not. 503 when the inventory is only busy, which is no failure and is
-// not logged as one.
+// gone tells a person that what a link led to is in the inventory no
+// more, as a host that was deleted since the page was shown.
+const gone = "no host has this any more; search again"
+
+// inventoryError answers what the inventory answered, as it meant it: a
+// request it refused is refused with what it said, what it has no more
+// is not found, and when it is busy the request is to be made again.
+// None of those is a failure, and none is logged as one. Only what is
+// left is: 502, the page is fine and what it reads from is not.
 func inventoryError(w http.ResponseWriter, doing string, err error) {
-	if errors.Is(err, errBusy) {
+	var refused refusedError
+	switch {
+	case errors.As(err, &refused):
+		http.Error(w, string(refused), http.StatusBadRequest)
+	case errors.Is(err, errNotFound):
+		http.Error(w, gone, http.StatusNotFound)
+	case errors.Is(err, errBusy):
 		w.Header().Set("Retry-After", "1")
 		http.Error(w, busyNote, http.StatusServiceUnavailable)
-		return
+	default:
+		log.Printf("%s: %v", doing, err)
+		http.Error(w, doing+" failed: the inventory could not be read", http.StatusBadGateway)
 	}
-	log.Printf("%s: %v", doing, err)
-	http.Error(w, doing+" failed: the inventory could not be read", http.StatusBadGateway)
 }
 
 func render(w http.ResponseWriter, name string, data any) {

@@ -48,6 +48,12 @@ func TestStalePageListsHostsThatStillSendApartWithTheirOldRecord(t *testing.T) {
 	mustHave(t, page[old:], `<td>dpkg</td><td>hostfacts-dpkg</td><td class="old-week">`)
 }
 
+func TestStalePageTellsThatTheInventoryIsBusy(t *testing.T) {
+	h := mustHandler(t, map[string]string{"/api/hosts?limit=501&oldest_before=168h0m0s": "busy"})
+
+	mustHave(t, get(t, h, "/stale"), "Try again shortly", `<a href="/"`)
+}
+
 func TestAHostThatStillSendsIsListedWithItsOldRecordNotAsSilent(t *testing.T) {
 	hosts := []hostSummary{summary("gone-001", hoursAgo(240), hoursAgo(240)), summary("sends-001", hoursAgo(1), hoursAgo(240))}
 

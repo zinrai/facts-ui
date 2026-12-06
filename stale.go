@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"time"
@@ -156,6 +157,12 @@ func oldHosts(hosts []hostSummary) []oldHost {
 func stalePageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 	before := time.Now().Add(-staleAfter)
 	hosts, err := inv.hostsBehind(r.Context(), before, maxHosts+1)
+	if errors.Is(err, errBusy) {
+		// The page, as the search answers when the inventory is busy: it
+		// is reached from every page, and tells what to do.
+		render(w, "stale.html", staleView{frame: newFrame("Stale records", staleURL), Summary: "Not listed.", Notes: []string{busyNote}})
+		return
+	}
 	if err != nil {
 		inventoryError(w, "listing hosts", err)
 		return

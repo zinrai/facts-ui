@@ -67,10 +67,6 @@ Hosts found by their name are a row each, 500 at most, with their
 two rows. Every host of a name is what the inventory's `/api/hosts` gives
 a tool.
 
-The inventory serves only so many searches by the start of a value, and
-lists of hosts, at once. When it is busy with them the page says so, and
-searching again shortly is all there is to do.
-
 - `/?q=VALUE[&match=prefix]`: the search.
 - `/found?row=URL`: where the count of a search row leads, as the search
   links to it: the page of the one host, or the CSV of several.
@@ -86,7 +82,11 @@ searching again shortly is all there is to do.
 A table shows 50 columns at most, and says so when its objects have
 more keys.
 
-A page answers 502 when the inventory cannot be read.
+The inventory answers `503` to a request it is too busy to serve. The
+search and the stale page then say so, and asking again shortly is all
+there is to do; the count of a row answers `503` itself. What the
+inventory refuses is answered `400` with what it said, what it has no
+more `404`, and `502` when it cannot be read.
 
 ## License
 
