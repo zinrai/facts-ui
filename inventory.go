@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -118,6 +119,15 @@ func (inv inventory) search(ctx context.Context, q, match string) (searchResult,
 func (inv inventory) hostsBehind(ctx context.Context, before time.Time) ([]hostSummary, error) {
 	var hosts []hostSummary
 	q := url.Values{"oldest_before": {before.UTC().Format(time.RFC3339)}}
+	err := inv.getJSON(ctx, "/api/hosts?"+q.Encode(), &hosts)
+	return hosts, err
+}
+
+// firstHostsNamed is the first n hosts of a name, by name: a page that
+// shows only so many asks the inventory for no more.
+func (inv inventory) firstHostsNamed(ctx context.Context, name, match string, n int) ([]hostSummary, error) {
+	var hosts []hostSummary
+	q := url.Values{"host": {name}, "match": {match}, "limit": {strconv.Itoa(n)}}
 	err := inv.getJSON(ctx, "/api/hosts?"+q.Encode(), &hosts)
 	return hosts, err
 }

@@ -188,15 +188,19 @@ func newSearchView(a asked) searchView {
 // found fills in what the inventory found.
 func (v searchView) found(a asked, res searchResult, named []hostSummary) searchView {
 	v.Title = a.Q
-	names := viewNames(named)
-	if res.Truncated || len(names.Rows) > maxNames {
+	// One host more than a page shows was asked for, to know of more.
+	more := len(named) > maxNames
+	if more {
+		named = named[:maxNames]
+	}
+	if res.Truncated || more {
 		v.Notes = append(v.Notes, "Only the first 500 rows are shown. Narrow the search.")
 	}
 	if len(res.Rows) == 0 && len(named) == 0 {
 		v.Nothing = []nothingView{a.nothing()}
 	}
 	if len(named) > 0 {
-		v.Groups = append(v.Groups, names.first(maxNames))
+		v.Groups = append(v.Groups, viewNames(named))
 	}
 	for _, g := range a.groupRows(res.Rows) {
 		v.Groups = append(v.Groups, a.viewGroup(g))
@@ -212,19 +216,10 @@ func (a asked) nothing() nothingView {
 	return n
 }
 
-// maxNames is how many host names a page shows, as many as the rows the
-// inventory gives a search: the inventory gives every host of a name
-// asked for, and a page of them all is one nobody reads.
+// maxNames is how many hosts found by their name a page shows, as many
+// as the rows the inventory gives a search: a page of every host whose
+// name starts alike is one nobody reads.
 const maxNames = 500
-
-// first is the group with its first n rows, counted as shown.
-func (v groupView) first(n int) groupView {
-	if len(v.Rows) > n {
-		v.Rows = v.Rows[:n]
-	}
-	v.Count = counted(len(v.Rows), "row")
-	return v
-}
 
 // viewNames is the hosts found by their name, which come ordered by it: a
 // row for each name, with how many hosts have it. Every name is a hit:
@@ -274,7 +269,7 @@ func (inv inventory) searchAll(ctx context.Context, a asked) (searchResult, []ho
 	if err != nil {
 		return res, nil, err
 	}
-	named, err := inv.hostsNamed(ctx, a.Q, a.Match)
+	named, err := inv.firstHostsNamed(ctx, a.Q, a.Match, maxNames+1)
 	return res, named, err
 }
 

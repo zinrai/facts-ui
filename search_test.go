@@ -17,7 +17,7 @@ func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *tes
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=openssl&match=is": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
 			"object":{"version":"3.0.1","name":"openssl"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
-		"/api/hosts?host=openssl&match=is": `[]`,
+		"/api/hosts?host=openssl&limit=501&match=is": `[]`,
 	})
 
 	page := get(t, h, "/?q=openssl")
@@ -34,7 +34,7 @@ func TestSearchPageMarksACellThatStartsWithTheValueWhenAskedForWhatStartsWithIt(
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=open&match=prefix": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
 			"object":{"name":"openssl","version":"3.0.1"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
-		"/api/hosts?host=open&match=prefix": `[]`,
+		"/api/hosts?host=open&limit=501&match=prefix": `[]`,
 	})
 
 	page := get(t, h, "/?q=open&match=prefix")
@@ -78,10 +78,10 @@ func TestAMatchTheInventoryDoesNotTakeIsRefused(t *testing.T) {
 
 func TestSearchPageOfNothingFoundLeadsToWhatStartsWithTheValue(t *testing.T) {
 	h := mustHandler(t, map[string]string{
-		"/api/search?q=linux-image&match=is":       `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=linux-image&match=is":     `[]`,
-		"/api/search?q=linux-image&match=prefix":   `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=linux-image&match=prefix": `[]`,
+		"/api/search?q=linux-image&match=is":                 `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=linux-image&limit=501&match=is":     `[]`,
+		"/api/search?q=linux-image&match=prefix":             `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=linux-image&limit=501&match=prefix": `[]`,
 	})
 	const link = `<a href="/?match=prefix&amp;q=linux-image">Search for what starts with it</a>`
 
@@ -96,7 +96,7 @@ func TestSearchPageOfNothingFoundLeadsToWhatStartsWithTheValue(t *testing.T) {
 func TestHostNamesAreATableOfRowsThatCountHostsAsEveryOtherResult(t *testing.T) {
 	h := mustHandler(t, map[string]string{
 		"/api/search?q=web-&match=prefix": `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=web-&match=prefix": `[` + hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `,` +
+		"/api/hosts?host=web-&limit=501&match=prefix": `[` + hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `,` +
 			hostJSON("web-tokyo-001", hoursAgo(1), hoursAgo(1)) + `,` + hostJSON("web-tokyo-002", hoursAgo(1), hoursAgo(1)) + `]`,
 	})
 
@@ -120,8 +120,8 @@ func TestHostNamesBeyondTheRowsOfAPageAreLeftOutAndThePageSaysSo(t *testing.T) {
 		hosts = append(hosts, hostJSON(fmt.Sprintf("web-%04d", i), hoursAgo(1), hoursAgo(1)))
 	}
 	h := mustHandler(t, map[string]string{
-		"/api/search?q=web-&match=prefix":   `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=web-&match=prefix": `[` + strings.Join(hosts, ",") + `]`,
+		"/api/search?q=web-&match=prefix":             `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=web-&limit=501&match=prefix": `[` + strings.Join(hosts, ",") + `]`,
 	})
 
 	page := get(t, h, "/?q=web-&match=prefix")
@@ -142,8 +142,8 @@ func TestPageOfAsManyHostNamesAsItShowsDoesNotSayThatSomeAreLeftOut(t *testing.T
 		hosts = append(hosts, hostJSON(fmt.Sprintf("web-%04d", i), hoursAgo(1), hoursAgo(1)))
 	}
 	h := mustHandler(t, map[string]string{
-		"/api/search?q=web-&match=prefix":   `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=web-&match=prefix": `[` + strings.Join(hosts, ",") + `]`,
+		"/api/search?q=web-&match=prefix":             `{"rows":[],"truncated":false}`,
+		"/api/hosts?host=web-&limit=501&match=prefix": `[` + strings.Join(hosts, ",") + `]`,
 	})
 
 	if page := get(t, h, "/?q=web-&match=prefix"); strings.Contains(page, "Only the first") {

@@ -62,8 +62,9 @@ differ in their serial, so the search for a model finds them a row each,
 500 at most, and does not count them: that is for a tool that knows the
 kind.
 
-Hosts found by their name are shown the same way, 500 names at most.
-Every host of a name is what the inventory's `/api/hosts` gives a tool.
+Hosts found by their name are shown the same way, 500 hosts at most, and
+no more are asked of the inventory. Every host of a name is what its
+`/api/hosts` gives a tool.
 
 The inventory serves only so many searches by the start of a value, and
 lists of hosts, at once. When it is busy with them the page says so, and
