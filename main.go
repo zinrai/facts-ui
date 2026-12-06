@@ -35,8 +35,11 @@ func run() error {
 		printVersion()
 		return nil
 	}
-	if *listen == "" || *inventoryURL == "" {
-		return fmt.Errorf("-listen and -inventory are required; %s", usage)
+	if *listen == "" {
+		return fmt.Errorf("-listen is required; %s", usage)
+	}
+	if *inventoryURL == "" {
+		return fmt.Errorf("-inventory is required; %s", usage)
 	}
 	u, err := url.Parse(*inventoryURL)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
