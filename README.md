@@ -38,7 +38,8 @@ facts-ui speaks plain HTTP, with no TLS, authentication or authorization.
 Listen on a loopback or private address and put a proxy in front for those,
 such as nginx or a Kubernetes Ingress.
 
-facts-ui stops on SIGINT or SIGTERM after the requests in flight finish.
+facts-ui stops on SIGINT or SIGTERM, after the requests in flight finish
+or after 30 seconds, whichever comes first.
 
 ## Pages
 
