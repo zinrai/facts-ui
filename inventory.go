@@ -214,10 +214,10 @@ func (inv inventory) get(ctx context.Context, path string) (io.ReadCloser, error
 	if resp.StatusCode == http.StatusServiceUnavailable {
 		return nil, errBusy
 	}
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+	said := strings.TrimSpace(string(body))
 	if resp.StatusCode == http.StatusBadRequest {
-		said, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return nil, refusedError(strings.TrimSpace(string(said)))
+		return nil, refusedError(said)
 	}
-	said, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-	return nil, fmt.Errorf("%s: %s: %s", path, resp.Status, strings.TrimSpace(string(said)))
+	return nil, fmt.Errorf("%s: %s: %s", path, resp.Status, said)
 }
