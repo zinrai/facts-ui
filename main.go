@@ -44,7 +44,7 @@ func run() error {
 		return fmt.Errorf("-inventory %w", err)
 	}
 	return serve(&http.Server{
-		Addr: *listen, Handler: newHandler(inv), ReadHeaderTimeout: 10 * time.Second,
+		Addr: *listen, Handler: newHandler(inv), ReadHeaderTimeout: headerWait,
 		// No time to write an answer in: a CSV of every host is as long
 		// in the writing as its reader is slow. An idle connection is
 		// closed, which a proxy in front may not do.
@@ -52,6 +52,14 @@ func run() error {
 	})
 }
 
+// headerWait is how long a client may take to send the head of its
+// request. One that connects and sends nothing would otherwise hold its
+// connection for as long as it likes.
+const headerWait = 10 * time.Second
+
+// serve runs until SIGINT or SIGTERM, then gives the requests in flight
+// 30 seconds to finish: a page that is being read gets its end, and a
+// stop is not held up for as long as a slow reader takes.
 func serve(server *http.Server) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

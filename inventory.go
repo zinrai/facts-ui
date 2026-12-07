@@ -33,8 +33,13 @@ func newInventory(given string) (inventory, error) {
 	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 		return inventory{}, fmt.Errorf("%q has a query or a fragment; give the URL the API's paths are added to", given)
 	}
-	return inventory{base: strings.TrimSuffix(given, "/"), client: &http.Client{Timeout: 60 * time.Second}}, nil
+	return inventory{base: strings.TrimSuffix(given, "/"), client: &http.Client{Timeout: inventoryWait}}, nil
 }
+
+// inventoryWait is how long the inventory may take to answer, body
+// included. Without it a page would wait on an inventory that answers no
+// more for as long as its reader does.
+const inventoryWait = 60 * time.Second
 
 type hostSummary struct {
 	MachineID      string     `json:"machine_id"`
