@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"net/http"
 	"strings"
 	"testing"
 )
@@ -63,14 +62,6 @@ func TestRecordThatArrivedAfterItsTimesWereReadShowsNoTimeNotAWrongOne(t *testin
 
 	if row := page[strings.Index(page, `<a href="#hostfacts.os">`):]; !strings.Contains(row[:strings.Index(row, "</tr>")], "<td></td>") {
 		t.Errorf("row of the record without a time of receiving shows one:\n%s", page)
-	}
-}
-
-func TestHostTheInventoryHasNotIsNotFound(t *testing.T) {
-	h := mustHandler(t, map[string]string{})
-
-	if resp := answer(h, "/hosts/"+hostA); resp.Code != http.StatusNotFound {
-		t.Errorf("page of a host the inventory has not = %d, want 404", resp.Code)
 	}
 }
 

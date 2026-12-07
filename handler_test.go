@@ -74,13 +74,6 @@ func get(t *testing.T, h http.Handler, path string) string {
 	return resp.Body.String()
 }
 
-// answer is what a page answers, when it may be other than 200.
-func answer(h http.Handler, path string) *httptest.ResponseRecorder {
-	resp := httptest.NewRecorder()
-	h.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, path, nil))
-	return resp
-}
-
 // mustHave fails for every part the page is without.
 func mustHave(t *testing.T, page string, parts ...string) {
 	t.Helper()

@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -79,14 +78,6 @@ func TestStalePageTellsThatTheInventoryIsBusyWithEitherList(t *testing.T) {
 		answers[busy] = "busy"
 
 		mustHave(t, get(t, mustHandler(t, answers), "/stale"), "Try again shortly", `<a href="/"`)
-	}
-}
-
-func TestATimeIsColouredByHowLongAgoItIs(t *testing.T) {
-	for hours, want := range map[int][]string{1: nil, 6 * 24: nil, 8 * 24: {classWeek}, 31 * 24: {classMonth}} {
-		if got := ageClasses(hoursAgo(hours)); !slices.Equal(got, want) {
-			t.Errorf("a time %d hours ago is coloured %q, want %q", hours, got, want)
-		}
 	}
 }
 

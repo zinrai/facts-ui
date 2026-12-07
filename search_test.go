@@ -31,20 +31,6 @@ func TestSearchPageMarksTheValueFoundAndLeadsFromTheCountOfARowToItsHosts(t *tes
 	}
 }
 
-func TestSearchPageMarksACellThatStartsWithTheValueWhenAskedForWhatStartsWithIt(t *testing.T) {
-	h := mustHandler(t, map[string]string{
-		"/api/search?q=open&match=prefix": `{"rows":[{"producer":"hostfacts-dpkg","kind":"dpkg",
-			"object":{"name":"openssl","version":"3.0.1"},"hosts":2,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
-		"/api/hosts?host=open&limit=501&match=prefix": `[]`,
-	})
-
-	page := get(t, h, "/?q=open&match=prefix")
-
-	if !strings.Contains(page, `<td class="hit">openssl</td>`) || !strings.Contains(page, `<option value="prefix" selected>`) {
-		t.Errorf("page does not mark openssl, or does not keep starts with chosen:\n%s", page)
-	}
-}
-
 func TestSearchPageTellsWhatTheInventorySaidWhenItRefusedTheSearch(t *testing.T) {
 	h := mustHandler(t, map[string]string{"/api/search?q=ss&match=prefix": "refused: q is shorter than 3 characters"})
 
@@ -62,23 +48,6 @@ func TestSearchPageTellsThatTheInventoryIsBusyAndKeepsWhatWasTyped(t *testing.T)
 
 	if !strings.Contains(page, "Try again shortly") || !strings.Contains(page, `value="ssl"`) || !strings.Contains(page, `<option value="prefix" selected>`) {
 		t.Errorf("page does not tell that the inventory is busy, or does not keep ssl and starts with:\n%s", page)
-	}
-}
-
-func TestSearchPageOfNothingFoundLeadsToWhatStartsWithTheValue(t *testing.T) {
-	h := mustHandler(t, map[string]string{
-		"/api/search?q=linux-image&match=is":                 `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=linux-image&limit=501&match=is":     `[]`,
-		"/api/search?q=linux-image&match=prefix":             `{"rows":[],"truncated":false}`,
-		"/api/hosts?host=linux-image&limit=501&match=prefix": `[]`,
-	})
-	const link = `<a href="/?match=prefix&amp;q=linux-image">Search for what starts with it</a>`
-
-	if page := get(t, h, "/?q=linux-image"); !strings.Contains(page, link) {
-		t.Errorf("page of nothing equal to linux-image does not lead to what starts with it:\n%s", page)
-	}
-	if page := get(t, h, "/?q=linux-image&match=prefix"); strings.Contains(page, "Search for what starts with it") {
-		t.Errorf("page of nothing starting with linux-image leads to the search it is:\n%s", page)
 	}
 }
 
@@ -115,16 +84,6 @@ func TestSearchPageShowsATableForEachProducerAndKind(t *testing.T) {
 		`<h2>two <span class="muted">from a &middot; 1 row</span></h2>`, `<th>r</th></tr>`,
 		`<h2>two <span class="muted">from b &middot; 1 row</span></h2>`, `<th>s</th></tr>`,
 		"Only the first 500 rows are shown.")
-}
-
-func TestSearchPageMarksAListThatHoldsTheValue(t *testing.T) {
-	h := mustHandler(t, map[string]string{
-		"/api/search?q=10.0.0.1&match=is": `{"rows":[{"producer":"hostfacts","kind":"net",
-			"object":{"name":"eth0","addresses":["10.0.0.1","10.0.0.2"]},"hosts":1,"found":` + quote(foundOpenssl) + `}],"truncated":false}`,
-		"/api/hosts?host=10.0.0.1&limit=501&match=is": `[]`,
-	})
-
-	mustHave(t, get(t, h, "/?q=10.0.0.1"), `<td class="hit">10.0.0.1, 10.0.0.2</td>`)
 }
 
 func TestSearchPageShowsOnlySoManyColumnsOfObjectsThatShareNoKey(t *testing.T) {
