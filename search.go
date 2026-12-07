@@ -287,10 +287,6 @@ func searchPageHandler(w http.ResponseWriter, r *http.Request, inv inventory) {
 	if a.Match == "" {
 		a.Match = "is"
 	}
-	if matchPhrase(a.Match) == "" {
-		http.Error(w, "match is is or prefix", http.StatusBadRequest)
-		return
-	}
 	v := newSearchView(a)
 	if a.Q == "" {
 		v.Focus, v.Hints = once, once

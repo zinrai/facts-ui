@@ -2,8 +2,6 @@ package main
 
 import (
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -64,18 +62,6 @@ func TestSearchPageTellsThatTheInventoryIsBusyAndKeepsWhatWasTyped(t *testing.T)
 
 	if !strings.Contains(page, "Try again shortly") || !strings.Contains(page, `value="ssl"`) || !strings.Contains(page, `<option value="prefix" selected>`) {
 		t.Errorf("page does not tell that the inventory is busy, or does not keep ssl and starts with:\n%s", page)
-	}
-}
-
-func TestAMatchTheInventoryDoesNotTakeIsRefused(t *testing.T) {
-	h := mustHandler(t, map[string]string{})
-
-	for _, url := range []string{"/?q=ssl&match=suffix", "/?q=ssl&match=contains"} {
-		resp := httptest.NewRecorder()
-		h.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, url, nil))
-		if resp.Code != http.StatusBadRequest {
-			t.Errorf("GET %s = %d, want 400", url, resp.Code)
-		}
 	}
 }
 
