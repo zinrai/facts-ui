@@ -41,6 +41,18 @@ such as nginx or a Kubernetes Ingress.
 facts-ui stops on SIGINT or SIGTERM, after the requests in flight finish
 or after 30 seconds, whichever comes first.
 
+## systemd
+
+[systemd/facts-ui.service](systemd/facts-ui.service) runs facts-ui as a
+user systemd makes for the run. Put it in `/etc/systemd/system/`, set the
+flags in its `ExecStart` and start it:
+
+```bash
+$ sudo install -m 644 facts-ui.service /etc/systemd/system/
+$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now facts-ui
+```
+
 ## Pages
 
 The first page is a search, for the question that comes most often: which
